@@ -1,0 +1,219 @@
+/* ── Design tokens ─────────────────────────────────────────────────────────────────────────────────────────────────
+   The one place colors, type, spacing, radii and sizes are defined. Every other stylesheet and the
+   Tailwind theme (app/globals.css @theme) read these variables; nothing else declares a color.
+   Light is the default; dark follows the system setting. Color carries meaning only: good, bad, needs attention. */
+
+/* Light: warm paper white, soft gray panels, near-black ink */
+:root {
+  color-scheme: light dark;
+  --bg: #fbfbf9; /* page */
+  --surface: #f4f4f1; /* panels: KPI cards, grouped lists, charts */
+  --surface-2: #eaeae6; /* fields, tracks, hover and selection */
+  --surface-raised: #ffffff; /* floating layers: tooltips, menus, popovers */
+  --separator: #e2e2dd; /* 1px hairlines and panel borders */
+  --text-1: #1d1d1f; /* primary text: 15:1 on panels */
+  --text-2: #5f5f66; /* secondary text: 5.7:1 on panels */
+  --text-3: #6e6e74; /* captions and chart ticks: 4.6:1 on panels */
+  --good: #2b7550; /* a change that is good for you (5:1) */
+  --bad: #ad4036; /* a change that is bad for you, errors, destructive (5.3:1) */
+  --attention: #8f5e10; /* due soon, needs a look (5:1) */
+  --chart-ink: var(--accent); /* the primary series and the selected bar */
+  --chart-bar: #d9d9d3; /* unselected bars */
+  --chart-bar-hover: #c4c4bd;
+  --chart-grid: rgb(0 0 0 / 0.06); /* gridlines */
+  --seg-selected: #ffffff; /* the chosen segment of a segmented control */
+  --seg-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.18), 0 2px 6px -2px rgb(0 0 0 / 0.08);
+  --shadow-modal: 0 24px 64px -16px rgb(0 0 0 / 0.25);
+  --backdrop: rgb(20 20 20 / 0.32);
+  --switch-track: #d9d9d3;
+  /* One muted tint per top-level category (icon, icon background, Spending bar), deepened for light paper */
+  --cat-food: color-mix(in oklab, #c28a64 78%, #000);
+  --cat-shopping: color-mix(in oklab, #a08bc2 78%, #000);
+  --cat-bills: color-mix(in oklab, #6fa19e 78%, #000);
+  --cat-auto: color-mix(in oklab, #7f97c0 78%, #000);
+  --cat-travel: color-mix(in oklab, #67a3bb 78%, #000);
+  --cat-home: color-mix(in oklab, #bca067 78%, #000);
+  --cat-health: color-mix(in oklab, #8daa74 78%, #000);
+  --cat-personal: color-mix(in oklab, #bf8499 78%, #000);
+  --cat-gifts: color-mix(in oklab, #b18cb0 78%, #000);
+  --cat-entertainment: color-mix(in oklab, #c98f8f 78%, #000);
+  --cat-education: color-mix(in oklab, #9c9fca 78%, #000);
+  --cat-investments: color-mix(in oklab, #8cabc4 78%, #000);
+  --cat-pets: color-mix(in oklab, #ae9d7c 78%, #000);
+  --cat-other: #85858e;
+  --tint-income: color-mix(in oklab, #69a591 78%, #000);
+  --tint-transfer: color-mix(in oklab, #7b91b3 78%, #000);
+  --tint-refund: color-mix(in oklab, #a38cbc 78%, #000);
+}
+
+/* Dark: soft neutral charcoal, off-white ink */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141415;
+    --surface: #1c1c1e;
+    --surface-2: #2a2a2d;
+    --surface-raised: #2a2a2d;
+    --separator: #2e2e31;
+    --text-1: #f2f2ef;
+    --text-2: #a3a3a8;
+    --text-3: #909096;
+    --good: #6dba8c;
+    --bad: #e58c82;
+    --attention: #d7a55c;
+    --chart-bar: #3a3a3e;
+    --chart-bar-hover: #4c4c51;
+    --chart-grid: rgb(255 255 255 / 0.07);
+    --seg-selected: rgb(255 255 255 / 0.14);
+    --seg-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.06);
+    --shadow-modal: 0 0 0 1px rgb(255 255 255 / 0.07), 0 24px 64px -12px rgb(0 0 0 / 0.7);
+    --backdrop: rgb(0 0 0 / 0.55);
+    --switch-track: #3a3a3e;
+    --cat-food: #c28a64;
+    --cat-shopping: #a08bc2;
+    --cat-bills: #6fa19e;
+    --cat-auto: #7f97c0;
+    --cat-travel: #67a3bb;
+    --cat-home: #bca067;
+    --cat-health: #8daa74;
+    --cat-personal: #bf8499;
+    --cat-gifts: #b18cb0;
+    --cat-entertainment: #c98f8f;
+    --cat-education: #9c9fca;
+    --cat-investments: #8cabc4;
+    --cat-pets: #ae9d7c;
+    --cat-other: #85858e;
+    --tint-income: #69a591;
+    --tint-transfer: #7b91b3;
+    --tint-refund: #a38cbc;
+  }
+}
+
+:root {
+  /* Names used by the Tailwind theme and the component styles, each pointing at a token above. */
+  --background: var(--bg);
+  --foreground: var(--text-1);
+  --muted: var(--text-2);
+  --line: var(--separator);
+  --card: var(--surface);
+  --card-2: var(--surface-2);
+  --card-hover: var(--surface-2);
+  --accent: light-dark(#185ca2, #90c5fa);
+  --accent-fill: var(--text-1);
+  --positive: var(--good);
+  --negative: var(--bad);
+  --green: var(--good);
+  --red: var(--bad);
+  --orange: var(--attention);
+  --down: var(--good); /* spending below the comparison */
+  --bar-hover: var(--chart-bar-hover);
+  --ui-gray: #8e8e93;
+
+  /* Type. Serif for titles and figures, the platform sans for everything else. */
+  --sp-font:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-app: var(--sp-font);
+  --type-title: 38px; /* page title */
+  --type-kpi: 30px; /* KPI figure */
+  --type-summary: 16px; /* the one-sentence summary under a title */
+  --sp-hero: 40px; /* Spending's and Investments' large figure */
+  --sp-section: 15px;
+  --sp-body: 15px;
+  --sp-account: 14px;
+  --sp-secondary: 13px;
+  --ui-caption: 12px;
+  --sp-caption: 11px; /* chart ticks, small labels */
+  --ui-section: 11px; /* section labels (uppercase) */
+  --ui-section-tracking: 0.06em;
+  --ui-hero: 44px;
+  --sp-weight-regular: 400;
+  --sp-weight-medium: 500;
+  --sp-weight-semibold: 600;
+  --sp-leading: 1.45;
+  --sp-tight: 1.05;
+  --sp-hero-tracking: -0.015em;
+  --sp-title-tracking: -0.015em;
+  --sp-fraction: 0.6;
+
+  /* Spacing (4px base) */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-20: 20px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-48: 48px;
+
+  /* Radius: medium for panels, smaller for controls, slight for bars */
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --sp-card-radius: var(--radius-card);
+  --ui-list-radius: var(--radius-card);
+  --sp-control-radius: var(--radius-control);
+  --sp-pill-radius: var(--radius-control);
+  --sp-row-radius: var(--radius-control);
+  --sp-tile-radius: 7px;
+  --sp-track-radius: 2px;
+  --sp-bar-radius: 3px;
+
+  /* Layout and sizes */
+  --sp-width: 1100px; /* the single reading column */
+  --sp-chart-height: 220px;
+  --sp-row-height: 52px;
+  --sp-control-height: 32px;
+  --sp-month-bar: 24px;
+  --sp-dot: 8px;
+  --sp-scrub-dot: 8px;
+  --sp-line: 1.5px;
+  --sp-compare-line: 1.25px;
+  --sp-hairline: 1px;
+  --sp-track: 4px;
+  --sp-category-opacity: 14%;
+  --sp-delta-opacity: 12%;
+  --sp-category-value-width: 96px;
+  --sp-bars-height: 120px;
+  --ui-button-height: 36px;
+  --ui-button-max: 200px;
+  --ui-row-height: 56px;
+  --ui-compact-row: 44px;
+  --ui-list-width: 720px;
+  --ui-card-art-width: 40px;
+  --ui-card-art-height: 26px;
+  --ui-dim: 0.5;
+  --ui-header-height: 32px;
+  --ui-modal-width: 720px;
+
+  /* Motion */
+  --sp-duration: 140ms;
+  --sp-count-duration: 250ms;
+  --sp-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --ui-spinner-duration: 1s;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --type-title: 30px;
+    --type-kpi: 24px;
+    --sp-hero: 34px;
+    --type-summary: 15px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --text-2: #4a4a50;
+    --text-3: #55555b;
+    --separator: #c8c8c2;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root {
+    --text-2: #bdbdc2;
+    --text-3: #aeaeb3;
+    --separator: #4a4a4e;
+  }
+}

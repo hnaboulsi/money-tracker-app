@@ -1,0 +1,1629 @@
+/* Shared component classes (.ui-*). Tokens live in app/tokens.css. */
+body:has(.app-shell) {
+  background: var(--bg);
+}
+.app-shell {
+  background: var(--bg);
+  color: var(--text-1);
+  font-family: var(--sp-font);
+  font-variant-numeric: tabular-nums;
+}
+.app-shell main:has(.ui-page) {
+  padding-left: 0;
+  padding-right: 0;
+}
+.ui-page {
+  width: 100%;
+  max-width: var(--sp-width);
+  margin: 0 auto;
+  padding: 0 var(--sp-32) var(--sp-32);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-24);
+}
+.ui-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-16);
+}
+.ui-page-header h1 {
+  font-family: var(--sp-font);
+  font-size: var(--type-title);
+  font-weight: var(--sp-weight-semibold);
+  letter-spacing: var(--sp-title-tracking);
+}
+.ui-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+.ui-secondary,
+.ui-row-subtitle {
+  color: var(--text-2);
+  font-size: var(--sp-secondary);
+  font-weight: var(--sp-weight-regular);
+}
+.ui-caption {
+  color: var(--text-3);
+  font-size: var(--ui-caption);
+  font-weight: var(--sp-weight-medium);
+}
+.ui-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-8);
+}
+.ui-hero-value {
+  font-family: var(--sp-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: var(--sp-hero);
+  font-weight: var(--sp-weight-semibold);
+  letter-spacing: var(--sp-hero-tracking);
+  line-height: var(--sp-tight);
+}
+.ui-hero-cents {
+  font-size: calc(var(--ui-hero) * var(--sp-fraction));
+  color: var(--text-3);
+}
+.ui-section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  justify-content: space-between;
+  margin-bottom: var(--sp-8);
+  color: var(--text-2);
+  font-size: var(--ui-section);
+  font-weight: var(--sp-weight-medium);
+}
+.ui-section-header > h2 {
+  margin-right: auto;
+  text-transform: uppercase;
+  letter-spacing: var(--ui-section-tracking);
+}
+.ui-group {
+  min-width: 0;
+}
+.ui-list,
+.ui-card {
+  background: var(--surface);
+  border-radius: var(--ui-list-radius);
+  border: var(--sp-hairline) solid var(--separator);
+  box-shadow: none;
+  overflow: clip;
+}
+.ui-list:has([role="listbox"]) {
+  overflow: visible;
+}
+.ui-list:empty,
+.ui-group:has(> .ui-list:empty:only-child) {
+  display: none;
+}
+.ui-card {
+  padding: var(--sp-24);
+}
+.ui-list > * + * {
+  position: relative;
+}
+.ui-list > * + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(var(--sp-16) + var(--sp-32) + var(--sp-12));
+  right: var(--sp-16);
+  height: var(--sp-hairline);
+  background: var(--separator);
+  pointer-events: none;
+}
+.ui-row {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ui-row-height);
+  gap: var(--sp-12);
+  padding: var(--sp-12) var(--sp-16);
+  align-items: center;
+  border: 0;
+  text-align: left;
+}
+.ui-row.is-hover {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .ui-row:is(a, button):hover,
+  a:hover > .ui-row,
+  summary:hover > .ui-row {
+    background: var(--surface-2);
+  }
+}
+.ui-row-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.ui-row-title {
+  color: var(--text-1);
+  font-size: var(--sp-body);
+  font-weight: var(--sp-weight-medium);
+}
+.ui-row-right {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: flex-end;
+  text-align: right;
+  gap: var(--sp-4);
+}
+.ui-row-value {
+  font-size: var(--sp-body);
+  font-weight: var(--sp-weight-medium);
+}
+.ui-truncate {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ui-icon-tile {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--sp-32);
+  height: var(--sp-32);
+  border-radius: var(--sp-tile-radius);
+  color: var(--tile-color, var(--text-2));
+  background: color-mix(
+    in srgb,
+    var(--tile-color, var(--text-2)) var(--sp-category-opacity),
+    transparent
+  );
+  font-size: var(--sp-body);
+  font-weight: var(--sp-weight-semibold);
+}
+
+.ui-icon-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--sp-pill-radius);
+  background: var(--surface-2);
+  color: var(--tint-refund);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.ui-attention {
+  color: var(--attention);
+}
+.ui-card-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: var(--sp-pill-radius);
+  vertical-align: 1px;
+}
+.ui-card-art {
+  width: var(--ui-card-art-width);
+  height: var(--ui-card-art-height);
+  border-radius: var(--sp-4);
+  display: inline-block;
+  flex-shrink: 0;
+}
+.ui-dim {
+  opacity: var(--ui-dim);
+}
+/* One chevron shape everywhere: right opens a page, down expands in place, up is expanded. */
+.ui-chevron {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin: 0 0.15rem;
+  border: solid var(--text-2);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.ui-disclosure-summary > .ui-row .ui-chevron {
+  transform: translateY(-0.1rem) rotate(135deg);
+  transition: transform 150ms ease;
+}
+details[open] > .ui-disclosure-summary > .ui-row .ui-chevron {
+  transform: translateY(0.1rem) rotate(-45deg);
+}
+.ui-button,
+.app-shell .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: max-content;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--ui-button-height);
+  padding: var(--sp-8) var(--sp-16);
+  border: 0;
+  border-radius: var(--sp-pill-radius);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: var(--sp-secondary);
+  font-weight: var(--sp-weight-medium);
+  gap: var(--sp-8);
+  box-shadow: none;
+}
+.app-shell .btn.w-full {
+  width: 100%;
+}
+.ui-button-primary,
+.app-shell .btn-primary {
+  background: var(--text-1);
+  color: var(--bg);
+}
+.ui-button:disabled {
+  opacity: var(--ui-dim);
+  cursor: default;
+}
+.ui-button[aria-pressed="true"] {
+  background: var(--separator);
+  box-shadow: inset 0 0 0 1px var(--text-2);
+}
+.ui-header-controls .ui-button,
+.ui-header-controls .ui-segments,
+.ui-header-controls input,
+.ui-header-controls .ui-search {
+  height: var(--ui-header-height);
+  min-height: var(--ui-header-height);
+}
+.ui-status {
+  display: inline-flex;
+  width: max-content;
+  border-radius: var(--sp-pill-radius);
+  padding: var(--sp-4) var(--sp-8);
+  font-size: var(--ui-caption);
+  font-weight: var(--sp-weight-semibold);
+  background: color-mix(in srgb, var(--status-color) var(--sp-delta-opacity), transparent);
+  color: color-mix(in oklab, var(--status-color) 88%, var(--text-1));
+}
+.ui-status-green {
+  --status-color: var(--green);
+}
+.ui-status-orange {
+  --status-color: var(--orange);
+}
+.ui-status-red {
+  --status-color: var(--red);
+}
+.ui-status-neutral {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.ui-segments {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-2);
+  border-radius: var(--sp-pill-radius);
+  padding: var(--sp-4);
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  height: var(--sp-32);
+  flex-shrink: 0;
+  gap: var(--sp-4);
+}
+.ui-segments > * {
+  white-space: nowrap;
+  border-radius: var(--sp-pill-radius);
+  padding: 0 var(--sp-12);
+  color: var(--text-2);
+  font-size: var(--sp-secondary);
+}
+.ui-segments > [aria-current],
+.ui-segments > [aria-pressed="true"] {
+  background: var(--seg-selected);
+  box-shadow: var(--seg-shadow);
+  color: var(--text-1);
+}
+.ui-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  font-size: var(--sp-secondary);
+}
+.ui-ledger > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-24);
+}
+.ui-ledger dt {
+  color: var(--text-2);
+}
+.ui-ledger dt > span {
+  display: block;
+}
+.ui-ledger dd {
+  text-align: right;
+}
+.ui-ledger-total {
+  border-top: var(--sp-hairline) solid var(--separator);
+  padding-top: var(--sp-12);
+  font-weight: var(--sp-weight-semibold);
+}
+.ui-overflow {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+.ui-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 30;
+  width: max-content;
+  min-width: min(var(--ui-button-max), calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  padding: var(--sp-8);
+  border: var(--sp-hairline) solid var(--separator);
+  border-radius: var(--sp-control-radius);
+  background: var(--surface-raised);
+  color: var(--text-1);
+  box-shadow: var(--shadow-float);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ui-menu > * {
+  display: block;
+  margin: 0;
+}
+.ui-menu button,
+.ui-menu a {
+  display: block;
+  text-align: left;
+  width: 100%;
+  min-height: 36px;
+  padding: var(--sp-8) var(--sp-12);
+  font-size: var(--sp-secondary);
+}
+.ui-destructive,
+.ui-menu .btn-danger,
+.ui-menu .text-rose-400 {
+  color: var(--red);
+}
+.ui-detail {
+  padding: var(--sp-16);
+}
+.ui-edit-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+.ui-record-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  flex-wrap: wrap;
+}
+.ui-modal {
+  text-align: start;
+  font-size: medium;
+  font-weight: normal;
+  margin: auto;
+  max-width: calc(100vw - var(--sp-32));
+  width: var(--ui-modal-width);
+  max-height: calc(100dvh - var(--sp-48));
+  overflow-y: auto;
+  border: var(--sp-hairline) solid var(--separator);
+  background: var(--bg);
+  color: var(--text-1);
+  border-radius: var(--ui-list-radius);
+  padding: var(--sp-24);
+  box-shadow: var(--shadow-modal);
+}
+.ui-modal > * + * {
+  margin-top: var(--sp-16);
+}
+.ui-modal > .ui-page-header h2 {
+  font-size: 17px;
+  font-weight: var(--sp-weight-semibold);
+}
+.ui-list summary {
+  cursor: pointer;
+  list-style: none;
+}
+.ui-list summary::-webkit-details-marker {
+  display: none;
+}
+.ui-compact .ui-row {
+  min-height: var(--ui-compact-row);
+  padding-top: var(--sp-8);
+  padding-bottom: var(--sp-8);
+}
+.ui-positive {
+  color: var(--green);
+}
+.ui-negative {
+  color: var(--red);
+}
+.ui-warning {
+  color: var(--orange);
+}
+.ui-allocation {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+.ui-share-track {
+  display: block;
+  height: var(--sp-track);
+  background: var(--surface-2);
+  border-radius: var(--sp-track-radius);
+  overflow: hidden;
+}
+.ui-share-track > span {
+  display: block;
+  height: 100%;
+  background: var(--tile-color, var(--ui-gray));
+  border-radius: inherit;
+}
+.ui-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-16);
+}
+.ui-stat-grid strong {
+  display: block;
+  font-family: var(--sp-font);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 24px;
+  font-weight: var(--sp-weight-semibold);
+}
+.ui-skeleton .ui-row-copy > span,
+.ui-skeleton-value {
+  display: block;
+  height: var(--sp-12);
+  width: 60%;
+  background: var(--surface-2);
+  border-radius: var(--sp-4);
+}
+.ui-skeleton .ui-row-copy > span + span {
+  width: 40%;
+}
+.ui-skeleton-value {
+  width: var(--sp-48);
+}
+.ui-skeleton .ui-icon-tile {
+  background: var(--surface-2);
+}
+.ui-sync {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+.ui-spinner {
+  width: var(--sp-12);
+  height: var(--sp-12);
+  border: var(--sp-line) solid var(--separator);
+  border-top-color: var(--text-1);
+  border-radius: var(--sp-pill-radius);
+  animation: ui-spin var(--ui-spinner-duration) linear infinite;
+}
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ui-toast {
+  animation: rise-in 0.16s var(--ease-out);
+  position: fixed;
+  bottom: var(--sp-32);
+  right: var(--sp-32);
+  z-index: 50;
+  max-width: var(--ui-list-width);
+  background: var(--surface-raised);
+  border: var(--sp-hairline) solid var(--separator);
+  box-shadow: var(--shadow-float);
+  border-radius: var(--sp-control-radius);
+  padding: var(--sp-12) var(--sp-16);
+  font-size: var(--sp-secondary);
+}
+.ui-search {
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--sp-pill-radius);
+  height: var(--ui-header-height);
+  padding: 0 var(--sp-12);
+  font-size: var(--sp-secondary);
+  color: var(--text-1);
+  width: var(--ui-button-max);
+  max-width: 100%;
+}
+.app-shell .material-raised {
+  background: var(--surface-raised);
+  border: var(--sp-hairline) solid var(--separator);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-shell .card {
+  border: var(--sp-hairline) solid var(--separator);
+  box-shadow: none;
+  background: var(--surface);
+  border-radius: var(--ui-list-radius);
+}
+.app-shell .input {
+  background: var(--surface-2);
+  color: var(--text-1);
+  border-radius: var(--sp-control-radius);
+}
+@media (max-width: 700px) {
+  .ui-page {
+    padding-left: var(--sp-16);
+    padding-right: var(--sp-16);
+  }
+  .ui-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ui-row-subtitle {
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell :not(dialog, .pop, .rise),
+  .ui-spinner {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.ui-investment-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+}
+.ui-investment-plot {
+  position: relative;
+  height: var(--sp-chart-height);
+  margin-top: var(--sp-16);
+}
+.ui-investment-plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.ui-investment-plot line {
+  stroke-width: var(--sp-line);
+  stroke-linecap: butt;
+}
+.ui-investment-plot .ui-gain-line {
+  stroke: var(--green);
+}
+.ui-investment-plot .ui-loss-line {
+  stroke: var(--red);
+}
+.ui-investment-plot .ui-estimated-line {
+  stroke: var(--text-3);
+  stroke-dasharray: 3 3;
+}
+.ui-investment-plot,
+.ui-chart-dates {
+  margin-left: 64px;
+}
+.ui-chart-tick {
+  position: absolute;
+  right: calc(100% + var(--sp-8));
+  transform: translateY(-50%);
+  font-size: var(--ui-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.ui-chart-dates {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ui-caption);
+  color: var(--text-3);
+}
+.ui-transfer-dot {
+  position: absolute;
+  display: block;
+  width: var(--sp-scrub-dot);
+  height: var(--sp-scrub-dot);
+  border-radius: var(--sp-pill-radius);
+  background: var(--text-1);
+  transform: translate(-50%, -50%);
+}
+.ui-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-12);
+}
+/* Form (components/form.tsx) wraps its fields in a display: contents fieldset, so match through it too. */
+/* Labels sit two to a row; anything else (a nested field group, a note, the Save button) takes a whole row. */
+.ui-form > :not(label),
+.ui-form > fieldset > :not(label) {
+  grid-column: 1 / -1;
+}
+.ui-form > button,
+.ui-form > fieldset > button {
+  justify-self: start;
+  align-self: start;
+}
+.ui-form > label,
+.ui-form > fieldset > label {
+  min-width: 0;
+}
+.ui-flight-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-24);
+}
+.ui-flight-section .ui-page-header h1 {
+  font-size: var(--sp-20);
+}
+.ui-transaction:has(details[open]) .ui-transaction-summary .ui-caption.ui-truncate {
+  display: none;
+}
+
+.ui-list:has(.ui-card-art) > * + *::before {
+  left: calc(var(--sp-16) + var(--ui-card-art-width) + var(--sp-12));
+}
+.ui-list:not(:has(.ui-icon-tile, .ui-card-art)) > * + *::before {
+  left: var(--sp-16);
+}
+/* Native showModal traps focus but does not prevent scrolling its document. */
+html:has(dialog.ui-modal[open]),
+html:has(dialog.drawer[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.ui-modal {
+  overscroll-behavior: contain;
+}
+
+/* One centered Lucide symbol per fixed tile; component SVGs never inherit chart sizing. */
+.ui-icon-tile > svg {
+  display: block;
+  flex: none;
+  position: static;
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+
+.card-color {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.card-color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.card-color-swatches label {
+  display: flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.card-color-swatches input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.card-color-swatches span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.card-color-swatches input:checked + span {
+  outline: 2px solid var(--text-1);
+  outline-offset: 3px;
+}
+.card-color-swatches input:focus-visible + span {
+  outline: 2px solid var(--text-1);
+  outline-offset: 3px;
+}
+.card-color-error {
+  color: var(--red);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+/* Keep contextual navigation and its page in one centered content column. */
+.app-shell main:has(> .ui-page-navigation) {
+  padding-left: 0;
+  padding-right: 0;
+}
+.ui-page-navigation {
+  width: 100%;
+  max-width: var(--sp-width);
+  margin: 0 auto;
+  padding: 0 var(--sp-32);
+}
+.ui-page-navigation > .ui-page {
+  max-width: none;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.ui-back-link {
+  display: flex;
+  width: fit-content;
+  min-height: 32px;
+  align-items: center;
+  margin-bottom: 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+}
+@media (hover: hover) {
+  .ui-back-link:hover {
+    color: var(--text-1);
+  }
+}
+.ui-back-link:focus-visible {
+  outline: 2px solid var(--text-2);
+  outline-offset: 3px;
+  border-radius: var(--sp-4);
+}
+@media (max-width: 700px) {
+  .ui-page-navigation {
+    padding-left: var(--sp-16);
+    padding-right: var(--sp-16);
+  }
+}
+
+/* Shared affordances for editable records and quiet secondary actions. */
+.ui-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .ui-edit-row:hover {
+    background: var(--surface-2);
+  }
+}
+.ui-edit-row:focus-visible {
+  outline-offset: -2px;
+}
+.ui-edit-row::after {
+  margin-left: 0 !important;
+}
+.ui-inline-edit {
+  min-height: 32px;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 3px;
+  border-radius: 4px;
+}
+@media (hover: hover) {
+  .ui-inline-edit:hover {
+    color: var(--text-1);
+    text-decoration-color: currentColor;
+  }
+}
+.ui-quiet-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .ui-quiet-action:hover {
+    background: var(--separator);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .ui-button:not(:disabled):not(.ui-button-primary):hover {
+    background: var(--separator);
+  }
+  .ui-button-primary:not(:disabled):hover {
+    opacity: 0.88;
+  }
+}
+@media (max-width: 700px) {
+  .ui-button,
+  .app-shell .btn,
+  .ui-header-controls .ui-button {
+    height: auto;
+    min-height: 44px;
+  }
+  .ui-segments,
+  .ui-header-controls .ui-segments {
+    height: 44px;
+    min-height: 44px;
+    padding: 2px;
+  }
+  .ui-segments > * {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 40px;
+  }
+  .ui-inline-edit,
+  .app-shell .input,
+  .ui-header-controls input,
+  .ui-header-controls .ui-search {
+    min-height: 44px;
+  }
+  .card-color-swatches label {
+    width: 44px;
+    height: 44px;
+  }
+  .ui-back-link,
+  .ui-quiet-action {
+    min-height: 44px;
+  }
+}
+
+.app-shell a.text-accent:not(.btn) {
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .app-shell a.text-accent:not(.btn):hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.ui-text-link {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border-radius: 8px;
+  color: var(--text-1);
+  font-size: var(--sp-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--text-3);
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .ui-text-link:hover {
+    background: var(--surface-2);
+    text-decoration-color: currentColor;
+  }
+}
+.ui-page-header a.ui-caption {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.ui-linked-row {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  border-radius: 6px;
+}
+.ui-linked-row::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid var(--text-2);
+  border-right: 1.5px solid var(--text-2);
+  transform: rotate(45deg);
+}
+@media (hover: hover) {
+  .ui-linked-row:hover {
+    background: var(--surface-2);
+  }
+}
+
+.app-shell main:has(.spending-page) {
+  padding-left: 0;
+  padding-right: 0;
+}
+.ui-page-tight {
+  gap: var(--sp-16);
+}
+.ui-page-header > div {
+  min-width: 0;
+}
+.ui-page-header h1 {
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* ── Page and list classes ─────────────────────────────────────────────────────────────────────────────────────────
+   .h1, .h2, .group-list and .group-row are for markup that PageHeader, GroupedList and Row (components/ui.tsx) do not
+   fit. They look the same as those components. */
+.app-shell .h1 {
+  font-family: var(--sp-font);
+  font-size: var(--type-title);
+  font-weight: var(--sp-weight-semibold);
+  letter-spacing: var(--sp-title-tracking);
+  line-height: 1.1;
+}
+.app-shell .h2 {
+  margin: 0 0 var(--sp-8);
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--ui-section);
+  font-weight: var(--sp-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--ui-section-tracking);
+}
+.app-shell .group-list {
+  border: var(--sp-hairline) solid var(--separator);
+  border-radius: var(--ui-list-radius);
+  background: var(--surface);
+  overflow: clip;
+}
+.app-shell .group-list > * + * {
+  border-color: var(--separator);
+}
+.app-shell .group-row {
+  min-height: 52px;
+  padding: var(--sp-12) var(--sp-16);
+}
+@media (hover: hover) {
+  .app-shell a.group-row:hover,
+  .app-shell summary.group-row:hover {
+    background: var(--surface-2);
+  }
+}
+.app-shell .empty {
+  padding: var(--sp-32) var(--sp-16);
+  border-radius: var(--ui-list-radius);
+  border: var(--sp-hairline) solid var(--separator);
+  background: var(--surface);
+  color: var(--text-2);
+}
+
+/* ── Small shared controls ─────────────────────────────────────────────────────────────────────────────────────── */
+/* A checkbox with its label as one 44px target. */
+.ui-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: 44px;
+  padding: 0 var(--sp-12);
+  border-radius: var(--sp-control-radius);
+  background: var(--surface-2);
+  font-size: var(--sp-secondary);
+  color: var(--text-1);
+  cursor: pointer;
+  user-select: none;
+}
+@media (hover: hover) {
+  .ui-check:hover {
+    background: var(--separator);
+  }
+}
+.app-shell input[type="checkbox"],
+.app-shell input[type="radio"] {
+  accent-color: var(--text-1);
+  width: 16px;
+  height: 16px;
+  flex: none;
+  cursor: pointer;
+}
+/* An on/off setting: a checkbox drawn as a switch at the end of its row. Still a real checkbox for forms and keyboards. */
+.app-shell input[type="checkbox"].ui-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-radius: 13px;
+  background: var(--switch-track);
+  box-shadow: inset 0 0 0 1px var(--separator);
+  transition: background-color 150ms ease;
+}
+.app-shell input[type="checkbox"].ui-switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform 150ms var(--ease-out);
+}
+.app-shell input[type="checkbox"].ui-switch:checked {
+  background: var(--green);
+}
+.app-shell input[type="checkbox"].ui-switch:checked::before {
+  transform: translateX(18px);
+}
+.app-shell input[type="checkbox"].ui-switch::after {
+  content: "";
+  position: absolute;
+  inset: -9px 0;
+}
+.app-shell input[type="checkbox"].ui-switch:disabled {
+  opacity: 0.5;
+}
+/* Newer / Older paging under a list. */
+.ui-pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+.ui-status-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Simple data tables (Net worth balances). */
+.ui-table-card {
+  padding: var(--sp-8) var(--sp-16);
+}
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--sp-secondary);
+}
+.ui-table th {
+  padding: var(--sp-12) var(--sp-24) var(--sp-8) 0;
+  color: var(--text-2);
+  font-size: var(--ui-section);
+  font-weight: var(--sp-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--ui-section-tracking);
+}
+.ui-table td {
+  padding: var(--sp-12) var(--sp-24) var(--sp-12) 0;
+  border-top: var(--sp-hairline) solid var(--separator);
+  font-variant-numeric: tabular-nums;
+}
+.ui-table td:last-child,
+.ui-table th:last-child {
+  color: var(--text-2);
+  padding-right: 0;
+}
+/* A settings row: label on the left, switch and its Saved note on the right. */
+.ui-setting {
+  flex-wrap: wrap;
+}
+.ui-setting > label {
+  cursor: pointer;
+}
+.ui-setting > .ui-switch {
+  order: 1;
+}
+a.ui-row-link {
+  display: block;
+}
+@media (hover: hover) {
+  a.ui-row-link:hover > .ui-row {
+    background: var(--surface-2);
+  }
+}
+
+/* ── Transaction rows (components/transaction-rows.tsx) ────────────────────────────────────────────────────────────
+   One layout for every ledger (Transactions, Investments, Spending drill-down). Title on one or two lines, then one line
+   of category · account that truncates the account first, then an optional note. The amount column never shrinks. */
+.ui-ledger-rows {
+  display: block;
+  min-width: 0;
+}
+.ui-transaction-day {
+  margin-top: var(--sp-24);
+}
+.ui-transaction-day:first-of-type {
+  margin-top: var(--sp-8);
+}
+.ui-transactions {
+  --transaction-text-inset: 60px;
+}
+.ui-transactions > * + *::before {
+  left: var(--transaction-text-inset);
+}
+.ui-transaction-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-height: var(--ui-row-height);
+  padding: 10px var(--sp-16);
+  cursor: pointer;
+}
+.ui-transaction.is-selected .ui-transaction-summary {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .ui-transaction-summary:hover {
+    background: var(--surface-2);
+  }
+}
+.ui-transaction-summary .ui-row-copy {
+  gap: 2px;
+}
+.ui-tx-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+.ui-tx-meta {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.ui-tx-category {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-tx-account {
+  flex: 0 10 auto;
+  min-width: 2.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ui-tx-category + .ui-tx-account::before {
+  content: "·";
+  padding: 0 0.35em;
+}
+.ui-transaction-summary .ui-row-right {
+  min-width: 4.5rem;
+}
+.ui-tx-status {
+  color: var(--attention);
+}
+/* The checkbox sits over the row's icon instead of taking a column of its own: it shows on hover with a mouse, on the
+   selected rows, and on every row in Select mode. Nothing moves. */
+.ui-transaction-summary {
+  position: relative;
+}
+.ui-transaction .row-select {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  z-index: 1;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+  opacity: 0;
+}
+.ui-transaction .row-select::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: var(--sp-tile-radius);
+  background: var(--surface-2);
+}
+.ui-transaction .row-select input {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+.ui-ledger-rows[data-select="on"] .row-select,
+.ui-transaction.is-selected .row-select,
+.ui-transaction .row-select:focus-within {
+  opacity: 1;
+}
+/* With a mouse the icon is the checkbox's place: hovering a row reveals it, clicking the icon selects. */
+@media (hover: hover) {
+  .ui-ledger-rows[data-select="hover"] .ui-transaction-summary:hover .row-select {
+    opacity: 1;
+  }
+}
+.ui-ledger-rows[data-select="on"] .ui-icon-badge,
+.ui-transaction.is-selected .ui-icon-badge,
+.ui-transaction-summary:has(.row-select:focus-within) .ui-icon-badge {
+  visibility: hidden;
+}
+@media (hover: hover) {
+  .ui-ledger-rows[data-select="hover"] .ui-transaction-summary:hover .ui-icon-badge {
+    visibility: hidden;
+  }
+}
+.ui-select-toggle {
+  display: none;
+  justify-content: flex-end;
+  margin-top: var(--sp-8);
+}
+.ui-tx-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: calc(var(--transaction-text-inset) - var(--sp-16));
+  padding: 0 var(--sp-16) var(--sp-12);
+  font-size: var(--sp-secondary);
+}
+.ui-tx-panel > .ui-actions {
+  gap: var(--sp-8);
+}
+/* Without hover (phones, tablets) the checkbox stays invisible over the icon until Select mode: tapping the icon selects
+   that row (and turns on Select mode), tapping anywhere else opens it. Screen readers always reach the checkbox. */
+/* Phones, tablets and touch laptops: Select mode is a visible button. */
+@media (max-width: 700px), (hover: none), (pointer: coarse) {
+  .ui-select-toggle {
+    display: flex;
+  }
+}
+@media (max-width: 700px) {
+  .ui-transaction-summary {
+    padding-left: var(--sp-12);
+    padding-right: var(--sp-12);
+    gap: 10px;
+  }
+  .ui-transaction .row-select {
+    left: 6px;
+  }
+  .ui-transactions {
+    --transaction-text-inset: 54px;
+  }
+  .ui-transaction-summary .ui-row-right {
+    min-width: 0;
+  }
+  .ui-tx-panel {
+    margin-left: 0;
+    padding: 0 var(--sp-12) var(--sp-12) var(--sp-12);
+  }
+}
+
+/* The desktop switch shows both choices. Phones show the action that changes the filter. */
+.ledger-hide-label {
+  display: none;
+}
+@media (max-width: 700px) {
+  .ledger-page .ui-page-header > .ui-actions {
+    width: 100%;
+  }
+  .ledger-page .ui-page-header .ui-summary {
+    display: none;
+  }
+  .ledger-page .ui-header-controls {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-8);
+  }
+  .ledger-page .ui-search {
+    min-width: 0;
+    width: 100%;
+  }
+  .ledger-page .ui-header-controls:not(:has(.ui-segments)) .ui-search {
+    grid-column: 1 / -1;
+  }
+  .ledger-page .ui-header-controls > a.ui-button {
+    justify-self: end;
+  }
+  .ledger-page .ui-segments {
+    padding: 0;
+    justify-self: end;
+  }
+  .ledger-page .ui-segments > a {
+    min-height: 44px;
+    color: var(--text-1);
+  }
+  .ledger-page .ui-segments > [aria-current],
+  .ledger-spending-label {
+    display: none;
+  }
+  .ledger-hide-label {
+    display: inline;
+  }
+  .ui-ledger-filters {
+    width: 100%;
+  }
+  .ui-ledger-filters > * {
+    flex: 1;
+  }
+}
+/* Toasts sit above the phone tab bar, never on it. */
+@media (max-width: 1023.98px) {
+  .ui-toast {
+    left: var(--sp-16);
+    right: var(--sp-16);
+    bottom: calc(4.5rem + env(safe-area-inset-bottom));
+    max-width: none;
+  }
+}
+
+/* Spending controls on phones: the period full width, then the account picker and Net / Before refunds side by side. */
+@media (max-width: 700px) {
+  .sp-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--sp-8);
+    width: 100%;
+  }
+  .sp-controls > .sp-period-control {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+  .sp-controls > .sp-period-control details {
+    flex: 1;
+  }
+  .sp-controls > .sp-period-control summary {
+    justify-content: center;
+  }
+  .sp-controls .sp-account-picker {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+/* iPhone Safari zooms the whole page into any focused field smaller than 16px, then leaves it zoomed and shifted
+   sideways. On touch screens every text field is at least 16px, whatever its component or class asked for (a class
+   selector outranks a plain element rule, hence !important). */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+.group-list .ui-edit-row,
+.ui-list .ui-edit-row {
+  border-radius: 0;
+  padding-left: var(--sp-16);
+  padding-right: var(--sp-16);
+}
+/* Expandable rows inside a grouped list are flat rows, not cards of their own. */
+.group-list > li > details > .ui-disclosure-summary,
+.group-list > details > .ui-disclosure-summary {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 52px;
+  padding: var(--sp-8) var(--sp-16);
+}
+@media (hover: hover) {
+  .group-list > li > details > .ui-disclosure-summary:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* ── Report header, KPIs, legends ──────────────────────────────────────────────────────────────────────
+   A page opens with its title, one plain sentence saying what the numbers mean now (key figures in bold), and a
+   row of KPI cards. Cards reflow from four across to one per row on a phone. */
+.ui-page-header > div:has(> .ui-summary) {
+  flex: 1 1 24rem;
+}
+.ui-summary {
+  max-width: 64ch;
+  margin-top: var(--sp-8);
+  color: var(--text-2);
+  font-size: var(--type-summary);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ui-summary strong {
+  color: var(--text-1);
+  font-weight: var(--sp-weight-semibold);
+  white-space: nowrap;
+}
+.ui-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--sp-12);
+}
+.ui-kpi {
+  min-width: 0;
+  padding: var(--sp-20) var(--sp-24);
+  background: var(--surface);
+  border: var(--sp-hairline) solid var(--separator);
+  border-radius: var(--radius-card);
+}
+.ui-kpi-label {
+  color: var(--text-2);
+  font-size: var(--ui-caption);
+  font-weight: var(--sp-weight-medium);
+}
+.ui-kpi-value {
+  margin-top: var(--sp-8);
+  font-family: var(--sp-font);
+  font-size: var(--type-kpi);
+  font-weight: var(--sp-weight-semibold);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.ui-kpi-compare {
+  margin-top: var(--sp-8);
+  color: var(--text-2);
+  font-size: var(--ui-caption);
+}
+.ui-kpi-compare.is-good,
+.ui-kpi-value.is-good {
+  color: var(--good);
+}
+.ui-kpi-compare.is-bad,
+.ui-kpi-value.is-bad {
+  color: var(--bad);
+}
+@media (max-width: 700px) {
+  .ui-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: var(--sp-8);
+  }
+  .ui-kpi {
+    padding: var(--sp-16);
+  }
+  /* An odd number of cards: the headline card takes the whole first row, so no card is left alone at half width. */
+  .ui-kpis > .ui-kpi:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+/* Chart legends: small swatches above the plot. */
+.ui-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-16);
+  color: var(--text-2);
+  font-size: var(--ui-caption);
+}
+.ui-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ui-swatch-key {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--swatch, var(--chart-ink));
+}
+.ui-swatch-key.is-outline {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.25px var(--text-3);
+}
+.ui-swatch-key.is-dashed {
+  height: 0;
+  width: 14px;
+  border-radius: 0;
+  background: none;
+  border-top: 1px dashed var(--text-3);
+}
+/* Investment plot: faint quarter gridlines behind the line. */
+.ui-investment-plot {
+  background-image: linear-gradient(to bottom, var(--chart-grid) 1px, transparent 1px);
+  background-size: 100% 25%;
+  border-bottom: var(--sp-hairline) solid var(--separator);
+}
+
+.money-sidebar nav[aria-label="Accounts"] > a:last-child > span:last-child {
+  font-family: var(--sp-font);
+  font-weight: var(--sp-weight-semibold);
+  font-size: 17px;
+}
+
+/* ── Expanded rows ─────────────────────────────────────────────────────────────────────────────────────────────────
+   Whatever a row opens lines up with the row's own text, and an expander inside a panel lines up with that panel's text. */
+.group-list summary + .ui-detail {
+  padding-top: var(--sp-4);
+}
+.ui-subrows {
+  border-top: var(--sp-hairline) solid var(--separator);
+}
+.ui-subrows > * + * {
+  border-top: var(--sp-hairline) solid var(--separator);
+}
+.app-shell .ui-subrows .group-row,
+.ui-subrows .ui-detail {
+  padding-left: var(--sp-32);
+}
+.group-list .ui-subrows .ui-detail {
+  padding-top: 0;
+  padding-bottom: var(--sp-8);
+}
+:is(.card, .ui-detail, .ui-modal, form) .ui-disclosure-summary:not(:has(> .ui-row)) {
+  padding-left: 0;
+  padding-right: 0;
+  border: 0;
+  background: transparent;
+}
+:is(.card, .ui-detail, .ui-modal, form) .ui-disclosure-summary:not(:has(> .ui-row))::after {
+  margin-right: 0.15rem;
+}
+.ui-worth-table tr[aria-current] {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .ui-worth-table tbody tr:has(a):hover {
+    background: var(--surface-2);
+  }
+}
+@media (max-width: 639px) {
+  .ui-table-card:has(.ui-worth-table) {
+    padding-inline: var(--sp-8);
+  }
+  .ui-worth-table {
+    font-size: 11px;
+  }
+  .ui-worth-table th {
+    padding-right: 4px;
+    font-size: 11px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .ui-worth-table td {
+    padding-right: 4px;
+  }
+}
+
+.ui-section-header .ui-select-toggle {
+  margin-top: 0;
+}
+@media (max-width: 700px) {
+  .ui-select-toggle .ui-quiet-action {
+    min-width: 44px;
+  }
+  .ui-select-toggle .ui-quiet-action,
+  main .ui-sync .ui-button {
+    padding-inline: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--accent);
+  }
+  .ui-ledger-rows .ui-transaction-summary {
+    padding-inline: 6px;
+    gap: 8px;
+  }
+  .ui-ledger-rows .ui-tx-meta {
+    flex-wrap: wrap;
+    gap: 1px 8px;
+  }
+  .ui-ledger-rows .ui-tx-account,
+  .ui-ledger-rows .ui-tx-category {
+    max-width: 100%;
+  }
+  .ui-ledger-rows .ui-tx-account::before {
+    display: none;
+  }
+  .ui-ledger-rows .ui-tx-category {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .ui-ledger-rows .ui-transaction-day:first-of-type {
+    margin-top: 0;
+  }
+}

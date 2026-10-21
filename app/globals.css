@@ -1,0 +1,753 @@
+@import "tailwindcss";
+@import "./tokens.css";
+@import "./spending-design.css";
+@import "./ui.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
+  --color-card-hover: var(--card-hover);
+  --color-positive: var(--positive);
+  /* the reds already used for negative balances, errors and Delete share the one soft red; the greens share the muted green */
+  --color-rose-400: var(--negative);
+  --color-rose-500: var(--negative);
+  --color-emerald-400: var(--positive);
+  --color-emerald-500: var(--positive);
+  --font-sans: var(--font-app);
+  /* larger roundings map to the two radius tokens: controls and panels */
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-card);
+  --radius-3xl: var(--radius-card);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+@layer components {
+  .input {
+    @apply min-h-10 w-full rounded-md border border-transparent bg-card-2 px-3 text-base text-foreground placeholder:text-muted focus:border-accent focus:outline-none;
+  }
+  textarea.input {
+    @apply py-2;
+  }
+  .btn {
+    @apply inline-flex min-h-11 lg:min-h-10 items-center justify-center gap-2 rounded-md border border-transparent bg-card-2 px-3 text-sm font-medium text-foreground disabled:opacity-50;
+    transition:
+      background-color 150ms ease,
+      transform 100ms var(--ease-out);
+  }
+  .btn-primary {
+    @apply border-accent-fill bg-accent-fill text-background;
+  }
+  /* The phone tab bar: translucent, so the page shows through as it scrolls under */
+  .material {
+    background: color-mix(in srgb, var(--card) 80%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  .material-raised {
+    background: var(--surface-raised);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-float);
+  }
+  .label {
+    @apply flex flex-col gap-1 text-sm text-muted;
+  }
+  /* A grouped surface: hairline edge instead of a heavier fill, so stacked cards read as one calm column */
+  .card {
+    @apply rounded-lg border border-line/70 bg-card p-4;
+  }
+  .badge {
+    @apply rounded-sm bg-card-2 px-1.5 text-xs text-muted;
+  }
+  .h1 {
+    @apply text-[22px] font-semibold leading-tight tracking-[-0.01em];
+  }
+  /* Section labels: small, quiet, and sentence case so content carries the weight */
+  .h2 {
+    @apply mt-6 mb-1.5 px-1 text-xs font-medium text-muted;
+  }
+  /* Inset grouped list (Settings-style): rows divided by hairlines inside one rounded surface */
+  .group-list {
+    @apply overflow-hidden rounded-lg border border-line/70 bg-card divide-y divide-line/60;
+  }
+  .group-row {
+    @apply flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm transition-colors;
+  }
+  @media (hover: hover) {
+    a.group-row:hover,
+    summary.group-row:hover {
+      @apply bg-card-hover;
+    }
+  }
+  /* Trailing chevron on rows that open another page */
+  a.group-row:not([download])::after {
+    content: "";
+    @apply ml-auto size-2 shrink-0 rotate-45 border-r-[1.5px] border-t-[1.5px] border-muted/70;
+  }
+  /* Destructive actions stay quiet until hovered; the color says what they do */
+  .btn-danger {
+    @apply -ml-3 inline-flex min-h-11 items-center rounded-md px-3 text-left text-sm text-rose-400 hover:bg-rose-500/10 lg:min-h-10;
+  }
+  .empty {
+    @apply px-1 py-10 text-center text-sm text-muted;
+  }
+  /* Apple-style segmented control: a recessed track with the chosen segment raised, for closely related choices on one view */
+  .seg {
+    @apply inline-flex rounded-lg bg-card-2 p-0.5;
+  }
+  .seg > * {
+    @apply flex min-h-10 min-w-16 flex-auto items-center justify-center whitespace-nowrap rounded-md px-3 text-sm text-muted hover:text-foreground lg:min-h-8;
+    transition:
+      background-color 100ms ease,
+      color 100ms ease;
+  }
+  .seg > [aria-current],
+  .seg > [aria-pressed="true"] {
+    @apply font-medium text-foreground;
+    background: var(--seg-selected);
+    box-shadow: var(--seg-shadow);
+  }
+}
+
+a,
+button,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+/* A common disclosure indicator for native summaries and expandable buttons. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:not(.list-none):not(.group-row)::after,
+.ui-disclosure-summary:not(:has(> .ui-row))::after,
+.disclosure-trigger::after,
+.disclosure-indicator {
+  content: "";
+  display: inline-block;
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.65rem;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--text-2);
+  transform: translateY(-0.1rem) rotate(45deg);
+  transition: transform 150ms ease;
+}
+details[open] > summary:not(.list-none):not(.group-row)::after,
+details[open] > .ui-disclosure-summary::after,
+.disclosure-trigger[aria-expanded="true"]::after,
+details[open] > summary .disclosure-indicator {
+  transform: translateY(0.1rem) rotate(225deg);
+}
+.ui-disclosure-summary:not(:has(> .ui-row)) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 var(--sp-16);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+.ui-disclosure-summary:not(:has(> .ui-row))::after {
+  margin-left: auto;
+  margin-right: 0.5rem;
+}
+@media (hover: hover) {
+  .ui-disclosure-summary:not(:has(> .ui-row)):hover,
+  summary:not(.list-none):hover {
+    background: var(--card-hover);
+  }
+}
+.ui-disclosure-summary:focus-visible {
+  outline-offset: -2px;
+}
+.disclosure-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+}
+.disclosure-trigger::after {
+  margin-left: auto;
+  margin-right: 0.25rem;
+}
+@media (hover: hover) {
+  .disclosure-trigger:hover {
+    background: var(--card-hover);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  summary::after,
+  .disclosure-trigger::after,
+  .disclosure-indicator {
+    transition: none;
+  }
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+button,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+/* in the base layer so a min-w-* utility can still give a field a usable minimum width */
+@layer base {
+  input,
+  select,
+  textarea {
+    min-width: 0;
+  }
+}
+
+/* Rows that expand in place (components/accordion.tsx) open at full height at once and only fade in: animating the height
+   re-laid out every row below on each frame, which stuttered in long lists on phones. Closing is immediate. */
+details[data-acc]::details-content {
+  opacity: 0;
+}
+details[data-acc][open]::details-content {
+  opacity: 1;
+  transition: opacity 0.12s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  details[data-acc][open]::details-content {
+    transition: none;
+  }
+}
+
+/* Press feedback, on touch-down like iOS: a row that highlights on hover gets the same highlight while pressed (touch
+   screens have no hover), and other links, tabs and choices dim. Instant on press, eased on release. In the base layer so
+   a component's own utilities still win. iPhone Safari applies :active only because components/nav-feedback.tsx listens
+   for touches. */
+@layer base {
+  a,
+  summary,
+  [role="option"],
+  .seg > button {
+    transition:
+      opacity 200ms ease,
+      background-color 200ms ease;
+  }
+  .hover\:bg-card-hover:active,
+  a.group-row:active,
+  summary.group-row:active {
+    background-color: var(--card-hover);
+    transition: none;
+  }
+  a:active:not(.hover\:bg-card-hover):not(.group-row),
+  summary:active:not(.hover\:bg-card-hover):not(.group-row),
+  [role="option"]:active,
+  .seg > button:active {
+    opacity: 0.55;
+    transition: none;
+  }
+}
+/* While a tapped page loads: an indeterminate bar along the top edge (where it always is), a short highlight sweeping
+   across it so it never looks stalled. Only transform and opacity move. Reduced motion: a gentle opacity pulse. */
+.nav-progress {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  z-index: 70;
+  height: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.nav-progress.running {
+  opacity: 1;
+}
+@starting-style {
+  .nav-progress.running {
+    opacity: 0;
+  }
+}
+.nav-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--accent) 35%,
+    var(--accent) 65%,
+    transparent
+  );
+  transform: translateX(-100%);
+  animation: nav-sweep 1.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  will-change: transform;
+}
+.nav-progress.done {
+  opacity: 0;
+}
+@keyframes nav-sweep {
+  to {
+    transform: translateX(250%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::before {
+    width: 100%;
+    transform: none;
+    background: var(--accent);
+    animation: nav-pulse 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes nav-pulse {
+    from {
+      opacity: 0.3;
+    }
+    to {
+      opacity: 0.9;
+    }
+  }
+}
+
+/* Feedback lands on the press itself, not on release. Hover only where a pointer can hover, so taps don't leave sticky highlights. */
+.btn:active:not(:disabled),
+.ui-button:active:not(:disabled),
+.ui-quiet-action:active:not(:disabled),
+.press:active {
+  transform: scale(0.97);
+}
+/* Pressed rows take the highlight and keep their text at full strength. */
+:is(a, button).ui-row:active,
+:is(a, summary):active > .ui-row,
+.ui-transaction-summary:active,
+.ui-edit-row:active,
+.ui-linked-row:active,
+.ui-text-link:active,
+.ui-check:active,
+.ui-disclosure-summary:not(:has(> .ui-row)):active,
+.sp-category-row:active,
+.sp-biggest-row:active,
+.sp-period-pop nav a:active,
+.money-sidebar nav[aria-label="Accounts"] a:active {
+  background: var(--surface-2);
+  opacity: 1;
+  transition: none;
+}
+:is(a, summary):active:has(> .ui-row) {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(.btn-primary):not(:disabled):hover {
+    background-color: var(--card-hover);
+  }
+  .btn-primary:not(:disabled):hover {
+    filter: brightness(1.06);
+  }
+}
+
+/* Account drawer: slides in from the left edge it is anchored to and leaves the same way. */
+dialog.drawer,
+dialog.drawer * {
+  touch-action: pan-y;
+}
+dialog.drawer {
+  box-shadow: -48px 0 0 var(--bg);
+  transform: translateX(-100%);
+  transition:
+    transform 0.32s var(--ease-sheet),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+dialog.drawer[open] {
+  transform: none;
+}
+@starting-style {
+  dialog.drawer[open] {
+    transform: translateX(-100%);
+  }
+}
+dialog.drawer::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background-color 0.32s var(--ease-sheet),
+    overlay 0.32s allow-discrete,
+    display 0.32s allow-discrete;
+}
+dialog.drawer[open]::backdrop {
+  background: color-mix(in srgb, var(--backdrop) calc(var(--drawer-shown, 1) * 100%), transparent);
+}
+dialog.drawer[data-dragging],
+dialog.drawer[data-dragging]::backdrop {
+  transition: none;
+}
+@starting-style {
+  dialog.drawer[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+
+/* Spending while a new period, basis or account loads (components/spending-pending.tsx): the picked control shows as
+   picked at once, and the old numbers dim only if the wait is long enough to notice. */
+[data-pending] .spending-data {
+  opacity: 0.55;
+  transition: opacity 0.15s ease 0.12s;
+}
+.seg:has(> [data-clicked]) > [aria-current]:not([data-clicked]) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-weight: 400;
+}
+.seg > [data-clicked] {
+  background: var(--seg-selected);
+  color: var(--foreground);
+  font-weight: 500;
+  box-shadow: var(--seg-shadow);
+}
+
+/* Spending drill-down (components/spending-categories.tsx): a full-screen page on phones (Back returns to Spending), a
+   centered modal from lg up. It has a fixed height so switching tabs never resizes it, comes in with a short fade and a
+   small slide, leaves faster, and never bounces. */
+dialog.sheet {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  height: 100dvh;
+  border-radius: 0;
+  background: var(--background);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateX(24px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s var(--ease-out),
+    overlay 0.12s allow-discrete,
+    display 0.12s allow-discrete;
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.18s;
+}
+@starting-style {
+  dialog.sheet[open] {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+dialog.sheet::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background-color 0.15s ease,
+    overlay 0.15s allow-discrete,
+    display 0.15s allow-discrete;
+}
+dialog.sheet[open]::backdrop {
+  background: var(--backdrop);
+}
+@starting-style {
+  dialog.sheet[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+dialog.sheet:focus {
+  outline: none;
+}
+@media (min-width: 64rem) {
+  dialog.sheet {
+    inset: 0;
+    margin: auto;
+    width: min(780px, calc(100vw - 4rem));
+    height: min(86dvh, 920px);
+    border-radius: 6px;
+    background: var(--card);
+    transform: scale(0.985);
+    box-shadow: var(--shadow-modal);
+  }
+  dialog.sheet[open] {
+    transform: none;
+  }
+  @starting-style {
+    dialog.sheet[open] {
+      transform: scale(0.985);
+    }
+  }
+}
+/* Centered dialogs (AddPanel) arrive and leave the same way. */
+dialog.ui-modal {
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s var(--ease-out),
+    overlay 0.15s allow-discrete,
+    display 0.15s allow-discrete;
+}
+dialog.ui-modal[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.22s;
+}
+@starting-style {
+  dialog.ui-modal[open] {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+dialog.ui-modal::backdrop {
+  background: rgb(0 0 0 / 0);
+  transition:
+    background-color 0.15s ease,
+    overlay 0.15s allow-discrete,
+    display 0.15s allow-discrete;
+}
+dialog.ui-modal[open]::backdrop {
+  background: var(--backdrop);
+}
+@starting-style {
+  dialog.ui-modal[open]::backdrop {
+    background: rgb(0 0 0 / 0);
+  }
+}
+/* The page underneath keeps its scroll position and cannot scroll; the reserved gutter stops it shifting sideways. */
+html:has(dialog.sheet[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+/* in the components layer so a responsive utility like lg:flex or hidden can still override its display */
+@layer components {
+  .sheet-icon {
+    @apply flex size-11 items-center justify-center rounded-md text-muted hover:bg-card-hover hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent lg:size-9;
+  }
+}
+/* The bulk-action bar and toasts sit at the bottom of the sheet, not above the tab bar it covers. */
+dialog.sheet .ledger-float {
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+}
+/* Placeholder rows only appear if loading takes long enough to notice, so a quick load never flashes them. */
+.skeleton {
+  animation: fade-in 0.12s ease 180ms both;
+}
+/* A display: contents group has no box to fade, so its blocks fade on their own (they sit in the page's own layout). */
+.skeleton.contents > * {
+  animation: fade-in 0.12s ease 180ms both;
+}
+
+/* Menus grow out of the control that opened them. */
+.pop {
+  transform-origin: var(--pop-origin, top right);
+  animation: pop-in 0.16s var(--ease-out);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+/* Floating bars and toasts rise from the bottom edge they sit on. */
+.rise {
+  animation: rise-in 0.16s var(--ease-out);
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .ui-button:active:not(:disabled),
+  .ui-quiet-action:active:not(:disabled),
+  .press:active {
+    transform: none;
+  }
+  dialog.drawer,
+  dialog.drawer[open] {
+    transform: none;
+    transition:
+      opacity 0.2s ease,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete;
+    opacity: 0;
+  }
+  dialog.drawer[open] {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog.drawer[open] {
+      transform: none;
+      opacity: 0;
+    }
+  }
+  .pop,
+  .rise {
+    animation: fade-in 0.15s ease;
+  }
+  dialog.sheet,
+  dialog.sheet[open],
+  dialog.ui-modal,
+  dialog.ui-modal[open] {
+    transform: none;
+  }
+  @starting-style {
+    dialog.sheet[open],
+    dialog.ui-modal[open] {
+      transform: none;
+    }
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .material-raised {
+    background: var(--surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .material,
+  .material-raised {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .card {
+    box-shadow: 0 0 0 1px var(--line);
+  }
+}
+
+/* Keep native picker behavior while constraining WebKit's intrinsic date width. */
+.app-shell :is(input[type="date"], input[type="month"]) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+.app-shell .label {
+  min-width: 0;
+}
+.app-shell .input:is([type="date"], [type="month"]) {
+  width: 100%;
+  height: 40px;
+}
+@media (max-width: 700px) {
+  .app-shell .input:is([type="date"], [type="month"]),
+  .app-shell select.input {
+    height: 44px;
+  }
+}
+@supports (-webkit-touch-callout: none) {
+  .app-shell input:is([type="date"], [type="month"]) {
+    -webkit-appearance: none;
+  }
+  .app-shell input::-webkit-date-and-time-value {
+    text-align: left;
+    margin: 0;
+  }
+}
+nav[aria-label="Main"] [aria-current="page"],
+.seg > :is([aria-current="page"], [aria-pressed="true"]),
+.ui-segments > :is([aria-current="page"], [aria-pressed="true"]),
+.sp-basis a[aria-current="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+.ui-ledger-rows .ui-transactions {
+  border-color: transparent;
+  background: transparent;
+}
+.ui-transaction-summary .ui-tx-title {
+  font-weight: 550;
+}
+.ui-transaction-summary .ui-tx-meta {
+  font-size: 13px;
+}
+.ui-transaction-day {
+  margin-top: 16px;
+}
+
+.accent-options {
+  display: flex;
+  gap: 2px;
+  flex-wrap: wrap;
+  margin: 8px -8px;
+}
+.accent-options > * {
+  width: 44px;
+  height: 44px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.accent-options span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--bg);
+}
+.accent-options :is([aria-pressed="true"], [data-selected="true"]) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--accent);
+}
+@media (hover: hover) {
+  .accent-options > :hover {
+    background: var(--surface-2);
+  }
+}
+.accent-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+}
+.accent-options label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

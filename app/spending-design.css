@@ -1,0 +1,857 @@
+/* Spending and sidebar presentation. Tokens live in app/tokens.css. */
+.money-sidebar {
+  background: var(--bg);
+  color: var(--text-1);
+  border-right: var(--sp-hairline) solid var(--separator);
+  font-family: var(--sp-font);
+  font-variant-numeric: tabular-nums;
+}
+.money-sidebar nav[aria-label="Accounts"] {
+  gap: var(--sp-8);
+}
+.money-sidebar nav[aria-label="Accounts"] h2 a {
+  min-height: var(--sp-control-height);
+  padding: var(--sp-4) var(--sp-8);
+  color: var(--text-2);
+  font-size: var(--sp-secondary);
+  font-weight: var(--sp-weight-semibold);
+  border-color: transparent;
+}
+.money-sidebar nav[aria-label="Accounts"] li a {
+  height: var(--sp-control-height);
+  min-height: var(--sp-control-height);
+  padding: var(--sp-4) var(--sp-8);
+  font-size: var(--sp-account);
+  font-weight: var(--sp-weight-regular);
+  border-color: transparent;
+  color: var(--text-1);
+}
+.money-sidebar nav[aria-label="Accounts"] li a > span:last-child {
+  color: var(--text-2);
+}
+.money-sidebar nav[aria-label="Accounts"] a[aria-current="page"] {
+  background: var(--surface-2);
+  border-radius: var(--sp-control-radius);
+}
+@media (hover: hover) {
+  .money-sidebar nav[aria-label="Accounts"] a:hover {
+    background: var(--surface-2);
+    border-radius: var(--sp-control-radius);
+  }
+}
+.money-sidebar nav[aria-label="Accounts"] > a:last-child {
+  font-size: var(--sp-body);
+  font-weight: var(--sp-weight-semibold);
+  color: var(--text-1);
+  border: 0;
+  padding: var(--sp-16) var(--sp-8) var(--sp-8);
+}
+.money-sidebar nav[aria-label="Accounts"] > a:last-child span {
+  color: var(--text-1);
+}
+.money-sidebar nav[aria-label="Accounts"] details {
+  border: 0;
+}
+.money-sidebar nav[aria-label="Accounts"] summary {
+  color: var(--text-2);
+  font-size: var(--sp-secondary);
+}
+body:has(.spending-page) {
+  background: var(--bg);
+}
+body:has(.spending-page) main {
+  padding-left: 0;
+  padding-right: 0;
+}
+.spending-page {
+  max-width: var(--sp-width);
+  margin: 0 auto;
+  padding: 0 var(--sp-32) var(--sp-32);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  color: var(--text-1);
+  font-family: var(--sp-font);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--sp-body);
+  font-weight: var(--sp-weight-regular);
+  line-height: var(--sp-leading);
+}
+.spending-page *,
+.money-sidebar * {
+  font-variant-numeric: tabular-nums;
+}
+.spending-page h1 {
+  font-family: var(--sp-font);
+  font-size: var(--type-title);
+  font-weight: var(--sp-weight-semibold);
+  letter-spacing: var(--sp-title-tracking);
+  line-height: 1.1;
+}
+.spending-page h2 {
+  color: var(--text-2);
+  font-size: var(--ui-section);
+  font-weight: var(--sp-weight-medium);
+  text-transform: uppercase;
+  letter-spacing: var(--ui-section-tracking);
+}
+.sp-card {
+  min-width: 0;
+  background: var(--surface);
+  border-radius: var(--sp-card-radius);
+  padding: var(--sp-24);
+  border: var(--sp-hairline) solid var(--separator);
+  box-shadow: none;
+}
+@media (max-width: 700px) {
+  .spending-page {
+    padding-left: var(--sp-16);
+    padding-right: var(--sp-16);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spending-page :not(dialog, .pop, .rise),
+  .money-sidebar :not(.pop) {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-16);
+  padding: 0 0 var(--sp-8);
+}
+.sp-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+.sp-control,
+.sp-period-control,
+.sp-basis {
+  height: var(--sp-control-height);
+  min-height: var(--sp-control-height);
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--sp-control-radius);
+  font-size: var(--sp-secondary);
+  font-weight: var(--sp-weight-medium);
+  color: var(--text-2);
+}
+.sp-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  padding: 0 var(--sp-12);
+  cursor: pointer;
+  list-style: none;
+}
+.sp-control::-webkit-details-marker {
+  display: none;
+}
+.sp-account-picker {
+  display: block;
+  max-width: var(--sp-chart-height);
+  text-overflow: ellipsis;
+  padding-right: var(--sp-24);
+}
+.sp-period-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sp-period-control details {
+  position: static;
+}
+.sp-chevron {
+  display: flex;
+  width: var(--sp-control-height);
+  height: var(--sp-control-height);
+  align-items: center;
+  justify-content: center;
+  font-size: var(--sp-section);
+  color: var(--text-2);
+}
+.sp-chevron[aria-disabled] {
+  color: var(--text-3);
+}
+.sp-basis {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-4);
+}
+.sp-basis a {
+  border-radius: calc(var(--sp-control-radius) - 2px);
+  padding: 0 var(--sp-8);
+  height: var(--sp-24);
+  display: flex;
+  align-items: center;
+}
+.sp-basis a[aria-current="true"] {
+  background: var(--seg-selected);
+  box-shadow: var(--seg-shadow);
+  color: var(--text-1);
+}
+.sp-period-pop {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  width: calc(var(--sp-chart-height) + var(--sp-48));
+  max-width: calc(100vw - var(--sp-32));
+  margin-top: var(--sp-8);
+  padding: var(--sp-16);
+  background: var(--surface-raised);
+  border: var(--sp-hairline) solid var(--separator);
+  border-radius: var(--sp-control-radius);
+  color: var(--text-2);
+  font-size: var(--sp-secondary);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: none;
+}
+.sp-period-pop nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-16);
+}
+.sp-period-pop nav a {
+  padding: var(--sp-8);
+  border-radius: var(--sp-control-radius);
+}
+.sp-period-pop nav a[aria-current="true"] {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+@media (hover: hover) {
+  .sp-period-pop nav a:hover {
+    background: var(--surface-2);
+    color: var(--text-1);
+  }
+}
+.sp-period-pop form {
+  display: flex;
+  align-items: end;
+  gap: var(--sp-8);
+  margin-top: var(--sp-12);
+}
+.sp-period-pop label {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.sp-period-pop input {
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--sp-control-radius);
+  width: 100%;
+  height: var(--sp-control-height);
+  padding: 0 var(--sp-8);
+  color: var(--text-1);
+}
+.sp-period-pop button {
+  background: var(--surface-2);
+  border-radius: var(--sp-control-radius);
+  padding: 0 var(--sp-12);
+  height: var(--sp-control-height);
+  color: var(--text-1);
+}
+.sp-secondary {
+  font-size: var(--sp-secondary);
+  font-weight: var(--sp-weight-regular);
+  color: var(--text-2);
+}
+
+.sp-crosshair {
+  stroke: var(--text-3);
+  stroke-width: var(--sp-hairline);
+}
+.sp-scrub-dot {
+  position: absolute;
+  pointer-events: none;
+  width: var(--sp-scrub-dot);
+  height: var(--sp-scrub-dot);
+  border-radius: 50%;
+  background: var(--text-1);
+  transform: translate(-50%, -50%);
+}
+.sp-history-card,
+.sp-category-card {
+  display: flex;
+  flex-direction: column;
+}
+.sp-month-chart {
+  position: relative;
+  height: var(--sp-chart-height);
+  margin: var(--sp-24) 0 var(--sp-20);
+}
+.sp-month-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--sp-8);
+}
+.sp-month-bars li {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+.sp-month-bars a {
+  position: absolute;
+  inset: 0;
+}
+.sp-month-bar {
+  position: absolute;
+  left: 50%;
+  width: min(var(--sp-month-bar), 100%);
+  transform: translateX(-50%);
+  background: var(--chart-bar);
+  border-radius: var(--sp-bar-radius) var(--sp-bar-radius) 0 0;
+  transition: background-color var(--sp-duration) var(--sp-ease);
+}
+.sp-month-bar.is-selected {
+  background: var(--chart-ink);
+}
+@media (hover: hover) {
+  .sp-month-bars a:hover .sp-month-bar {
+    background: var(--bar-hover);
+  }
+}
+.sp-month-bar.is-current:not(.is-selected) {
+  background: transparent;
+  border: var(--sp-compare-line) solid var(--text-3);
+}
+.sp-bar-amount {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding-bottom: var(--sp-8);
+  white-space: nowrap;
+  font-size: var(--ui-caption);
+  font-weight: var(--sp-weight-medium);
+  color: var(--text-1);
+}
+.sp-month-name {
+  position: absolute;
+  top: calc(100% + var(--sp-12));
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text-3);
+  font-size: var(--sp-caption);
+  font-weight: var(--sp-weight-regular);
+  white-space: nowrap;
+  text-align: center;
+}
+.sp-in-progress {
+  display: block;
+  font-size: var(--sp-caption);
+  font-weight: var(--sp-weight-medium);
+}
+.sp-median-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  border-top: var(--sp-hairline) dashed var(--text-3);
+}
+.sp-category-card h2 {
+  margin-bottom: var(--sp-16);
+}
+.sp-category-list {
+  margin: 0 calc(-1 * var(--sp-8));
+}
+.sp-category-row {
+  display: flex;
+  align-items: center;
+  height: var(--sp-row-height);
+  gap: var(--sp-12);
+  padding: 0 var(--sp-8);
+  border-radius: var(--sp-row-radius);
+  transition: background-color var(--sp-duration) var(--sp-ease);
+}
+.sp-category-row[aria-current="true"] {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  .sp-category-row:hover {
+    background: var(--surface-2);
+  }
+}
+.sp-category-name {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--sp-8);
+  font-size: var(--sp-body);
+  font-weight: var(--sp-weight-medium);
+}
+.sp-category-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sp-category-track {
+  display: block;
+  height: var(--sp-track);
+  width: 100%;
+  background: var(--surface-2);
+  border-radius: var(--sp-track-radius);
+  overflow: hidden;
+}
+.sp-category-track > span {
+  display: block;
+  height: 100%;
+  background: var(--category-color);
+  border-radius: var(--sp-track-radius);
+}
+.sp-category-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--sp-secondary);
+  font-weight: var(--sp-weight-regular);
+  color: var(--text-2);
+}
+.sp-category-value strong {
+  font-size: var(--sp-body);
+  font-weight: var(--sp-weight-medium);
+  color: var(--text-1);
+}
+.sp-show-all {
+  text-align: left;
+  color: var(--text-2);
+  font-size: var(--sp-secondary);
+  min-height: 44px;
+  padding: 0 var(--sp-8);
+  width: max-content;
+}
+.sp-credits {
+  --category-color: var(--down);
+  margin-top: var(--sp-8);
+}
+.sp-credits .sp-category-value strong {
+  color: var(--down);
+}
+@media (max-width: 1100px) {
+  .sp-header {
+    align-items: flex-start;
+  }
+  .sp-controls {
+    flex: 1;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 700px) {
+  .sp-controls {
+    justify-content: flex-start;
+    flex-basis: 100%;
+  }
+  .sp-period-pop {
+    right: auto;
+    left: 0;
+  }
+}
+.money-sidebar nav[aria-label="Accounts"] h2 a span {
+  color: var(--text-2);
+}
+/* Phones: the Accounts menu's group rows are destinations (Investments opens its own page), so they read like list rows
+   with full-strength labels; accounts sit indented under their group's label. */
+@media (max-width: 1023.98px) {
+  .money-sidebar nav[aria-label="Accounts"] h2 a,
+  .money-sidebar nav[aria-label="Accounts"] h2 a > span:first-child > span:last-child {
+    color: var(--text-1);
+    font-size: var(--sp-body);
+  }
+  .money-sidebar nav[aria-label="Accounts"] section li a {
+    padding-left: 40px;
+  }
+}
+
+.spending-page dialog.sheet {
+  background: var(--surface);
+  border: 0;
+}
+@media (min-width: 64rem) {
+  .spending-page dialog.sheet {
+    border-radius: var(--sp-card-radius);
+  }
+}
+.spending-page .material-raised {
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (hover: hover) {
+  .sp-month-bars a:hover .sp-month-bar.is-current:not(.is-selected) {
+    background: transparent;
+  }
+}
+.sp-month-chart {
+  flex: 1;
+  min-height: var(--sp-chart-height);
+  height: auto;
+}
+
+.sp-control {
+  appearance: none;
+  -webkit-appearance: none;
+}
+.sp-control::marker {
+  content: "";
+}
+.sp-top-row,
+.sp-bottom {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--sp-16);
+  align-items: stretch;
+}
+.sp-category-value {
+  width: var(--sp-category-value-width);
+  flex-shrink: 0;
+}
+.sp-category-dot {
+  display: inline-block;
+  width: var(--sp-dot);
+  height: var(--sp-dot);
+  flex-shrink: 0;
+  border-radius: var(--sp-pill-radius);
+  background: var(--category-color);
+}
+.sp-biggest h2 {
+  margin-bottom: var(--sp-8);
+}
+.sp-biggest-row {
+  height: var(--ui-compact-row);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  font-size: var(--sp-body);
+}
+.sp-biggest-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.sp-biggest-copy > span:first-child {
+  font-weight: var(--sp-weight-medium);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sp-biggest-date {
+  font-size: var(--ui-caption);
+  color: var(--text-3);
+}
+.sp-biggest-row strong {
+  flex-shrink: 0;
+  font-weight: var(--sp-weight-medium);
+}
+.spending-page .sp-history-card .sp-month-chart {
+  flex: none;
+  height: var(--sp-bars-height);
+  min-height: var(--sp-bars-height);
+  margin-top: var(--sp-32);
+  margin-bottom: var(--sp-32);
+}
+@media (max-width: 1099px) {
+  .sp-top-row,
+  .sp-bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .sp-control,
+  .sp-period-control,
+  .sp-basis {
+    height: auto;
+    min-height: 44px;
+  }
+  .sp-chevron {
+    width: 44px;
+    height: 44px;
+  }
+  .sp-basis {
+    padding: 2px;
+  }
+  .sp-basis a {
+    height: 40px;
+    min-width: 44px;
+    justify-content: center;
+  }
+  .sp-period-pop input,
+  .sp-period-pop button,
+  .sp-period-pop nav a {
+    min-height: 44px;
+  }
+}
+/* Category drill-downs and largest-purchase links are full-row navigation controls. */
+.sp-category-row::after,
+.sp-biggest-row::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid var(--text-2);
+  border-right: 1.5px solid var(--text-2);
+  transform: rotate(45deg);
+}
+.sp-biggest-row {
+  padding: 0 var(--sp-8);
+  border-radius: var(--sp-row-radius);
+  transition: background-color var(--sp-duration) var(--sp-ease);
+}
+@media (hover: hover) {
+  .sp-biggest-row:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* Bar chart: faint quarter gridlines behind the bars and a hairline baseline; the dashed line marks the average. */
+.sp-month-chart {
+  background-image: linear-gradient(to bottom, var(--chart-grid) 1px, transparent 1px);
+  background-size: 100% 25%;
+  border-bottom: var(--sp-hairline) solid var(--separator);
+}
+/* The report header under the title: the summary sentence, then the KPI row. */
+.sp-legend {
+  margin-top: var(--sp-16);
+}
+.spending-page .sp-history-card .sp-legend + .sp-month-chart {
+  margin-top: var(--sp-32);
+}
+
+.spending-page .sp-card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+.sp-bottom {
+  border-top: 1px solid var(--separator);
+  padding-top: 20px;
+}
+.sp-hero .ui-hero-value {
+  display: block;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.sp-month-bars a .sp-month-bar.is-selected.is-current {
+  background: var(--chart-ink);
+  outline: 1px solid var(--chart-ink);
+  outline-offset: 2px;
+}
+.sp-month-bars li:first-child .sp-bar-amount {
+  left: 0;
+  transform: none;
+}
+.sp-month-bars li:last-child .sp-bar-amount {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.pace {
+  margin-top: 20px;
+}
+.pace figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.pace figcaption b {
+  color: var(--text-1);
+  font-weight: 550;
+}
+.pace figcaption span::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  border-top: 2px solid var(--chart-ink);
+  margin: 0 6px 3px 0;
+}
+.pace figcaption span:last-child::before {
+  border-top: 2px dashed var(--text-3);
+}
+.pace-grid {
+  position: relative;
+  height: clamp(180px, 24vw, 260px);
+  margin: 20px 6px 14px 0;
+}
+.pace-grid > div:not(.pace-plot) {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  width: 100%;
+  height: 0;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.pace-grid > div:not(.pace-plot)::after {
+  content: "";
+  position: absolute;
+  inset-inline: 56px 0;
+  height: 1px;
+  background: var(--separator);
+}
+.pace-plot {
+  position: absolute;
+  inset: 0 0 0 56px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.pace-plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+}
+.pace-plot svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pace-plot polyline {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke-linejoin: round;
+}
+.pace-plot i {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--text-3);
+  opacity: 0.45;
+}
+.pace-plot span {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--chart-ink);
+}
+.pace-plot .is-prior {
+  background: var(--text-3);
+  width: 6px;
+  height: 6px;
+}
+.pace-axis {
+  position: relative;
+  margin: 0 6px 0 56px;
+  height: 18px;
+  color: var(--text-3);
+  font-size: 11px;
+}
+.pace-axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.pace-plot .is-month {
+  background: var(--chart-ink);
+  opacity: 0.14;
+}
+.pace:has(section) + section {
+  display: none;
+}
+.sp-month-detail {
+  margin-top: 20px;
+}
+.sp-month-detail header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.sp-month-total {
+  font-size: 22px;
+  font-weight: var(--sp-weight-semibold);
+  line-height: 1.3;
+}
+.sp-month-detail ul {
+  margin: 12px 0 4px;
+}
+.sp-month-detail li > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 14px;
+}
+@media (hover: hover) {
+  .sp-month-detail li a:hover {
+    color: var(--accent);
+  }
+}
+.sp-month-detail small {
+  width: 92px;
+  text-align: right;
+  color: var(--text-2);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .sp-month-detail li > * {
+    min-height: 44px;
+  }
+}
+.sp-changes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 16px;
+  margin-top: 4px;
+}
+.sp-changes a {
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+  padding: 4px 0;
+}
+.sp-changes a > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: 12px;
+}
+.sp-changes strong {
+  font-size: 14px;
+  font-weight: var(--sp-weight-medium);
+}
+@media (hover: hover) {
+  .sp-changes a:hover,
+  .sp-changes a:hover > span {
+    color: var(--accent);
+  }
+}
+@media (max-width: 700px) {
+  .sp-month-bars li:nth-child(12) .sp-month-name {
+    left: auto;
+    right: 0;
+    transform: none;
+    text-align: right;
+  }
+}
+@media (min-width: 1100px) {
+  .sp-top-row,
+  .sp-bottom {
+    gap: 40px;
+  }
+}
+@media (max-width: 1099px) {
+  .spending-page .sp-category-card,
+  .spending-page .sp-biggest {
+    border-top: 1px solid var(--separator);
+    padding-top: 20px;
+  }
+}
