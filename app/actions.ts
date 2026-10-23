@@ -273,3 +273,22 @@ export async function deleteCardStatement(fd: FormData) {
       );
   });
 }
+
+export async function saveSubscription(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "subscriptions", fd, (fd) => {
+      const name = z.string().trim().min(1, "Enter a name").max(200).parse(str(fd, "name"));
+      const interval = z.enum(["monthly", "yearly"]).parse(str(fd, "interval"));
+      const amount_cents = toCents(str(fd, "amount"));
+      if (!Number.isSafeInteger(amount_cents * 12) || amount_cents < 0)
+        throw new Error("Enter a nonnegative price");
+      return {
+        name,
+        amount_cents,
+        interval,
+        match: str(fd, "match"),
+        cancelled_on: opt(fd, "cancelled_on"),
+      };
+    }),
+  );
+}
