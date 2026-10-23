@@ -1,10 +1,36 @@
 "use server";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { redirect, unstable_rethrow } from "next/navigation";
+import { z } from "zod";
 import type { Result } from "@/components/form";
 import { googleEnabled, safeNext } from "@/lib/auth";
-import { db } from "@/lib/supabase";
+import { defaultCardColor, validCardColor } from "@/lib/card-colors";
+import { saveEditor } from "@/lib/editor-save";
+import { toCents } from "@/lib/money";
+import { paymentSchemas } from "@/lib/payments";
+import { db, likeEscape, must, mustTouch, type Db } from "@/lib/supabase";
+
+async function run(fn: (db: Db) => Promise<unknown>, pages?: string[]): Promise<Result> {
+  let result: unknown;
+  try {
+    result = await fn(await db());
+  } catch (e) {
+    unstable_rethrow(e);
+    return { error: (e as Error).message };
+  }
+  if (pages) pages.forEach((path) => revalidatePath(path, "page"));
+  else revalidatePath("/", "layout");
+  return result && typeof result === "object" && "saved" in result ? (result as Result) : undefined;
+}
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const opt = (fd: FormData, k: string) => str(fd, k) || null;
+const cents = (fd: FormData, k: string) => (str(fd, k) ? toCents(str(fd, k)) : 0);
+const num = (s: string) => {
+  const n = Number(s.replace(/[,\s]/g, ""));
+  if (!Number.isFinite(n)) throw new Error(`Not a number: "${s}"`);
+  return n;
+};
 
 // --- auth -------------------------------------------------------------------
 
@@ -42,4 +68,208 @@ export async function signInGoogle(fd: FormData): Promise<Result> {
   });
   if (error || !data.url) return { error: error?.message ?? "Could not start Google sign-in." };
   redirect(data.url);
+}
+
+// --- cards, credits, inquiries ---------------------------------------------
+
+export async function saveCard(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "cards", fd, (fd) => {
+      const color = str(fd, "color") || defaultCardColor(str(fd, "name"));
+      if (!validCardColor(color))
+        throw new Error("Enter a hex color such as #6C8FD0 (six hexadecimal digits).");
+      const bonus = str(fd, "bonus_points");
+      const bonus_points = bonus ? Math.abs(Math.round(num(bonus))) : null;
+      if (bonus_points !== null && !Number.isSafeInteger(bonus_points))
+        throw new Error("Bonus points must be a safe whole number");
+      return {
+        name: str(fd, "name"),
+        account_id: opt(fd, "account_id"),
+        annual_fee_cents: str(fd, "annual_fee") ? Math.abs(cents(fd, "annual_fee")) : null,
+        memo: str(fd, "memo"),
+        fee_date: opt(fd, "fee_date"),
+        open_date: opt(fd, "open_date"),
+        closed_on: opt(fd, "closed_on"),
+        color,
+        bonus_points,
+        bonus_program: str(fd, "bonus_program"),
+        bonus_on: opt(fd, "bonus_on"),
+        bonus_min_spend_cents: str(fd, "bonus_min_spend")
+          ? Math.abs(cents(fd, "bonus_min_spend"))
+          : null,
+        bonus_deadline: opt(fd, "bonus_deadline"),
+      };
+    }),
+  );
+}
+
+// Edit only these fields; IDs and linked transactions stay on the original records.
+async function editExisting(
+  db: Db,
+  table: Parameters<typeof saveEditor>[1],
+  fd: FormData,
+  build: Parameters<typeof saveEditor>[3],
+) {
+  if (!str(fd, "id")) throw new Error("That record no longer exists");
+  return saveEditor(db, table, fd, build);
+}
+
+export async function editInquiry(fd: FormData) {
+  return run((db) =>
+    editExisting(db, "inquiries", fd, (data) => ({
+      date: z.iso.date().parse(str(data, "date")),
+      bureau: z.enum(["experian", "equifax", "transunion"]).parse(str(data, "bureau")),
+      card_id: opt(data, "card_id"),
+      card_name: opt(data, "card_name"),
+      memo: str(data, "memo"),
+    })),
+  );
+}
+
+export async function addInquiry(fd: FormData) {
+  return run(async (db) => {
+    // one field: a name that matches a card (any case) links to it, anything else is kept as typed
+    const name = str(fd, "card_name");
+    const [card] = name
+      ? must(await db.from("cards").select("id, name").ilike("name", likeEscape(name)).limit(1))
+      : [];
+    const lender = card?.name ?? name;
+    // add_inquiries skips an exact repeat without saying so; say so here
+    let same = db
+      .from("inquiries")
+      .select("id")
+      .eq("date", str(fd, "date"))
+      .eq("bureau", str(fd, "bureau"))
+      .ilike("card_name", likeEscape(lender));
+    same = card ? same.eq("card_id", card.id) : same.is("card_id", null);
+    if (lender && must(await same.limit(1)).length)
+      throw new Error(
+        "That inquiry is already recorded (same lender, bureau and date). Edit it instead.",
+      );
+    must(
+      await db.rpc("add_inquiries", {
+        rows: [
+          {
+            date: str(fd, "date"),
+            bureau: str(fd, "bureau"),
+            card_id: card?.id ?? null,
+            card_name: lender,
+            memo: str(fd, "memo"),
+          },
+        ],
+      }),
+    );
+  });
+}
+
+export async function deleteInquiry(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(await db.from("inquiries").delete().eq("id", str(fd, "id")).select("id"), "inquiry"),
+  );
+}
+
+// --- points -----------------------------------------------------------------
+
+export async function removeRecord(fd: FormData) {
+  const result = await run(async (db) => {
+    const table = str(fd, "table");
+    if (
+      ![
+        "points_programs",
+        "cards",
+        "people",
+        "subscriptions",
+        "card_credits",
+        "credit_uses",
+        "trips",
+        "trip_items",
+      ].includes(table)
+    )
+      throw new Error("Unsupported item");
+    const { error } = await db
+      .from(table as "trips")
+      .delete()
+      .eq("id", str(fd, "id"));
+    if (error)
+      throw new Error(
+        error.code === "23503"
+          ? "This item still has linked records. Remove or reassign them first."
+          : error.message,
+      );
+  });
+  // deleting from the item's own page goes back to its list, since the page no longer exists
+  if (!result && str(fd, "next")) redirect(safeNext(str(fd, "next")));
+  return result;
+}
+
+// Payment records track actions taken with the issuer; they never initiate a transfer.
+export async function saveCardStatement(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "card_statements", fd, (fd) => {
+      const a = paymentSchemas.save_card_statement.parse({
+        id: str(fd, "id") || undefined,
+        account_id: str(fd, "account_id"),
+        closes_on: str(fd, "closes_on"),
+        due_on: str(fd, "due_on"),
+        balance: toCents(str(fd, "balance")) / 100,
+        autopay: str(fd, "autopay"),
+        memo: str(fd, "memo"),
+      });
+      return {
+        account_id: a.account_id,
+        closes_on: a.closes_on,
+        due_on: a.due_on,
+        balance_cents: toCents(String(a.balance)),
+        autopay: a.autopay,
+        memo: a.memo,
+      };
+    }),
+  );
+}
+
+export async function saveCardPayment(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "card_payments", fd, (fd) => {
+      const a = paymentSchemas.save_card_payment.parse({
+        id: str(fd, "id") || undefined,
+        statement_id: str(fd, "statement_id"),
+        amount: toCents(str(fd, "amount")) / 100,
+        scheduled_on: str(fd, "scheduled_on"),
+        scheduled: fd.get("scheduled") === "on",
+        funding_account_id: opt(fd, "funding_account_id"),
+        card_transaction_id: opt(fd, "card_transaction_id"),
+        bank_transaction_id: opt(fd, "bank_transaction_id"),
+        memo: str(fd, "memo"),
+      });
+      return {
+        statement_id: a.statement_id,
+        amount_cents: toCents(String(a.amount)),
+        scheduled_on: a.scheduled_on,
+        scheduled: a.scheduled,
+        funding_account_id: a.funding_account_id,
+        card_transaction_id: a.card_transaction_id,
+        bank_transaction_id: a.bank_transaction_id,
+        memo: a.memo,
+      };
+    }),
+  );
+}
+
+export async function deleteCardPayment(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(
+      await db.from("card_payments").delete().eq("id", str(fd, "id")).select("id"),
+      "payment record",
+    ),
+  );
+}
+
+export async function deleteCardStatement(fd: FormData) {
+  return run(async (db) => {
+    const { error } = await db.from("card_statements").delete().eq("id", str(fd, "id"));
+    if (error)
+      throw new Error(
+        error.code === "23503" ? "Remove this statement’s payment records first" : error.message,
+      );
+  });
 }
