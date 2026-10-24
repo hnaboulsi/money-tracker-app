@@ -5,11 +5,13 @@ import { redirect, unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import type { Result } from "@/components/form";
 import { googleEnabled, safeNext } from "@/lib/auth";
+import { applyBulkTransactions, type BulkTransactionInput } from "@/lib/bulk-transactions";
 import { defaultCardColor, validCardColor } from "@/lib/card-colors";
 import { saveEditor } from "@/lib/editor-save";
 import { toCents } from "@/lib/money";
 import { paymentSchemas } from "@/lib/payments";
 import { db, likeEscape, must, mustTouch, type Db } from "@/lib/supabase";
+import * as w from "@/lib/writes";
 
 async function run(fn: (db: Db) => Promise<unknown>, pages?: string[]): Promise<Result> {
   let result: unknown;
@@ -68,6 +70,38 @@ export async function signInGoogle(fd: FormData): Promise<Result> {
   });
   if (error || !data.url) return { error: error?.message ?? "Could not start Google sign-in." };
   redirect(data.url);
+}
+
+// Link money that came back (someone paying you back, a refund, a trade-in) to the purchase it pays back.
+export async function linkPurchase(fd: FormData) {
+  return run((db) =>
+    w.updateTransaction(db, str(fd, "id"), {
+      refund_of: z.string().uuid("Pick a purchase").parse(str(fd, "purchase")),
+      refund_kind: z.enum(["reimbursement", "refund", "credit"]).parse(str(fd, "kind")),
+    }),
+  );
+}
+
+// Spending drill-down and quick sort: change category and/or note without leaving the list (absent fields stay as they are).
+export async function quickEdit(fd: FormData) {
+  return run(
+    async (db) => {
+      z.uuid().parse(str(fd, "id"));
+      return saveEditor(db, "transactions", fd, (fd) => ({
+        ...(fd.has("memo") && str(fd, "memo") ? { memo: str(fd, "memo") } : {}),
+        ...(fd.has("category") ? { category: opt(fd, "category") } : {}),
+        ...(fd.has("note") ? { note: opt(fd, "note") } : {}),
+      }));
+    },
+    ["/", "/spending", "/t/[id]", "/credits"],
+  );
+}
+
+export async function bulkTransactionAction(input: BulkTransactionInput): Promise<Result> {
+  return run(
+    (db) => applyBulkTransactions(db, input),
+    input.action === "delete" ? undefined : ["/", "/spending", "/t/[id]"],
+  );
 }
 
 // --- cards, credits, inquiries ---------------------------------------------
