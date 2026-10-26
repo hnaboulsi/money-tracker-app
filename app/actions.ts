@@ -10,6 +10,8 @@ import { defaultCardColor, validCardColor } from "@/lib/card-colors";
 import { saveEditor } from "@/lib/editor-save";
 import { toCents } from "@/lib/money";
 import { paymentSchemas } from "@/lib/payments";
+import { NOT_REPAYMENT } from "@/lib/reimburse";
+import { searchPayments } from "@/lib/repayments";
 import { db, likeEscape, must, mustTouch, type Db } from "@/lib/supabase";
 import * as w from "@/lib/writes";
 
@@ -33,6 +35,8 @@ const num = (s: string) => {
   if (!Number.isFinite(n)) throw new Error(`Not a number: "${s}"`);
   return n;
 };
+const signed = (fd: FormData, k: string, positiveFlag: string) =>
+  Math.abs(cents(fd, k)) * (fd.get(positiveFlag) ? 1 : -1);
 
 // --- auth -------------------------------------------------------------------
 
@@ -104,6 +108,90 @@ export async function bulkTransactionAction(input: BulkTransactionInput): Promis
   );
 }
 
+// --- people -----------------------------------------------------------------
+
+export async function addIou(fd: FormData) {
+  return run(async (db) =>
+    w.addIou(db, {
+      person_id: str(fd, "person_id") || (await w.ensureNamed(db, "people", str(fd, "person"))),
+      amount_cents: signed(fd, "amount", "owes_me"),
+      memo: str(fd, "memo"),
+      date: opt(fd, "date") ?? undefined,
+      transaction_id: opt(fd, "transaction_id"),
+      pledge: fd.get("pledge") === "on",
+    }),
+  );
+}
+
+export async function deleteIou(fd: FormData) {
+  return run(async (db) => {
+    const removed = must(
+      await db.from("ious").delete().eq("id", str(fd, "id")).select("person_id").single(),
+    );
+    if (fd.get("person_page")) {
+      const remaining = must(
+        await db.from("person_balances").select("id").eq("id", removed.person_id),
+      );
+      if (!remaining.length) {
+        revalidatePath("/", "layout");
+        redirect("/people");
+      }
+    }
+  });
+}
+
+// "Payments to match" stops suggesting a payment tagged "not a repayment"; removing the tag brings it back.
+export async function dismissMatch(fd: FormData) {
+  return run(
+    async (db) => {
+      const id = z.string().uuid().parse(str(fd, "id"));
+      const { tags } = must(await db.from("transactions").select("tags").eq("id", id).single());
+      must(
+        await db
+          .from("transactions")
+          .update({ tags: [...new Set([...(tags ?? []), NOT_REPAYMENT])] })
+          .eq("id", id),
+      );
+    },
+    ["/people"],
+  );
+}
+
+export async function settleUp(fd: FormData) {
+  // Cash is explicit; a blank payment forgives the balance. The shown balance guards against a stale page.
+  return run((db) =>
+    w.settleUp(
+      db,
+      str(fd, "person_id"),
+      str(fd, "transaction_id") === "cash" ? null : opt(fd, "transaction_id"),
+      str(fd, "balance") ? Number(str(fd, "balance")) : undefined,
+      str(fd, "transaction_id") === "cash",
+    ),
+  );
+}
+
+export async function recordPayment(fd: FormData) {
+  const mode = str(fd, "source");
+  if (!["bank", "cash", "forgive"].includes(mode)) return { error: "Choose a payment method" };
+  if (mode === "bank" && !str(fd, "transaction_id"))
+    return { error: "Pick the payment, or choose cash or forgive" };
+  return run((db) =>
+    w.recordPayment(db, {
+      person_id: str(fd, "person_id"),
+      purchases: fd.getAll("purchase").map(String),
+      amount_cents: cents(fd, "amount"),
+      memo: str(fd, "memo"),
+      transaction_id: mode === "bank" ? str(fd, "transaction_id") : null,
+      cash: mode === "cash",
+      expected_balance: str(fd, "balance") ? Number(str(fd, "balance")) : undefined,
+    }),
+  );
+}
+
+export async function findPayments(q: string) {
+  return searchPayments(await db(), q);
+}
+
 // --- cards, credits, inquiries ---------------------------------------------
 
 export async function saveCard(fd: FormData) {
@@ -157,6 +245,24 @@ export async function editInquiry(fd: FormData) {
       card_name: opt(data, "card_name"),
       memo: str(data, "memo"),
     })),
+  );
+}
+
+export async function editPerson(fd: FormData) {
+  return run((db) =>
+    editExisting(db, "people", fd, (data) => ({
+      name: z.string().trim().min(1).max(200).parse(str(data, "name")),
+    })),
+  );
+}
+
+export async function editIou(fd: FormData) {
+  return run((db) =>
+    editExisting(db, "ious", fd, (data) => {
+      const amount_cents = cents(data, "amount");
+      if (!amount_cents) throw new Error("Amount must not be zero");
+      return { amount_cents, date: z.iso.date().parse(str(data, "date")), memo: str(data, "memo") };
+    }),
   );
 }
 
