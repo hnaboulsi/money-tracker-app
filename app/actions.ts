@@ -8,11 +8,13 @@ import { googleEnabled, safeNext } from "@/lib/auth";
 import { applyBulkTransactions, type BulkTransactionInput } from "@/lib/bulk-transactions";
 import { defaultCardColor, validCardColor } from "@/lib/card-colors";
 import { saveEditor } from "@/lib/editor-save";
-import { toCents } from "@/lib/money";
+import { fmt, toCents, today } from "@/lib/money";
+import { OWNER_NAME } from "@/lib/owner";
 import { paymentSchemas } from "@/lib/payments";
 import { NOT_REPAYMENT } from "@/lib/reimburse";
 import { searchPayments } from "@/lib/repayments";
 import { db, likeEscape, must, mustTouch, type Db } from "@/lib/supabase";
+import { benefitRemaining } from "@/lib/wallet";
 import * as w from "@/lib/writes";
 
 async function run(fn: (db: Db) => Promise<unknown>, pages?: string[]): Promise<Result> {
@@ -30,6 +32,19 @@ async function run(fn: (db: Db) => Promise<unknown>, pages?: string[]): Promise<
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => str(fd, k) || null;
 const cents = (fd: FormData, k: string) => (str(fd, k) ? toCents(str(fd, k)) : 0);
+const datedCategory = (fd: FormData) => {
+  const category = opt(fd, "expense_category");
+  if (category && !str(fd, "used_on"))
+    throw new Error("To count this in spending, add the date it was used");
+  return category;
+};
+// Optional estimate of money spent only because the credit was there; blank clears it. It may be more than the credit used.
+const avoidable = (fd: FormData) => {
+  if (!str(fd, "avoidable_premium")) return null;
+  const c = cents(fd, "avoidable_premium");
+  if (c < 0) throw new Error("The extra amount can't be negative");
+  return c;
+};
 const num = (s: string) => {
   const n = Number(s.replace(/[,\s]/g, ""));
   if (!Number.isFinite(n)) throw new Error(`Not a number: "${s}"`);
@@ -258,6 +273,91 @@ export async function saveCard(fd: FormData) {
   );
 }
 
+export async function saveFlight(fd: FormData) {
+  return run(
+    (db) =>
+      saveEditor(db, "flights", fd, (fd) => {
+        const money = (k: string) => (str(fd, k) ? Math.abs(toCents(str(fd, k))) : 0);
+        const maybeMoney = (k: string) => (str(fd, k) ? Math.abs(toCents(str(fd, k))) : null);
+        const row = {
+          date: str(fd, "date"),
+          status: str(fd, "status") === "cancelled" ? "cancelled" : "flown",
+          route: str(fd, "route"),
+          airlines: str(fd, "airlines"),
+          refs: str(fd, "refs"),
+          program: str(fd, "program"),
+          points: str(fd, "points")
+            ? Math.abs(Math.round(Number(str(fd, "points").replace(/,/g, ""))))
+            : null,
+          cash_cents: money("cash"),
+          refunded_cents: money("refunded"),
+          credits_used: str(fd, "credits_used"),
+          passengers: str(fd, "passengers"),
+          memo: str(fd, "memo"),
+          needs_review: fd.get("needs_review") === "on",
+          cabin: opt(fd, "cabin"),
+          kind: fd.get("hotel") === "on" ? "hotel" : "flight",
+          fare_cents: maybeMoney("fare"),
+          extras_cents: money("extras"),
+          my_cost_cents: maybeMoney("my_cost"),
+          rebooked_from: opt(fd, "rebooked_from"),
+        };
+        if (!row.date || !row.route) throw new Error("Date and route are required");
+        if (row.points != null && !Number.isFinite(row.points))
+          throw new Error("Points must be a number");
+        return row;
+      }),
+    ["/points"],
+  );
+}
+
+// Travel credits: value an issuer holds for you after a cancellation, repricing, goodwill or purchase; uses record where it went.
+export async function saveTravelCredit(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "travel_credits", fd, (fd) => {
+      const issuer = str(fd, "issuer"),
+        amount_cents = Math.abs(cents(fd, "amount"));
+      if (!issuer || !amount_cents) throw new Error("Issuer and amount are required");
+      const type = str(fd, "type") || "travel";
+      const expires_on = opt(fd, "expires_on"),
+        expiry_status = z
+          .enum(["unknown", "no_expiration", "expired"])
+          .parse(str(fd, "expiry_status") || "unknown");
+      if (expiry_status === "no_expiration" && expires_on)
+        throw new Error("Clear the expiration date when the credit does not expire");
+      if (!["travel", "gift_card", "store_credit", "promo"].includes(type))
+        throw new Error("Unknown credit type");
+      return {
+        issuer,
+        owner: str(fd, "owner") || OWNER_NAME,
+        document: str(fd, "document"),
+        kind: str(fd, "kind") || (type === "travel" ? "cancellation" : "purchased"),
+        amount_cents,
+        cost_cents: str(fd, "cost") ? Math.abs(cents(fd, "cost")) : null,
+        issued_on: opt(fd, "issued_on"),
+        expires_on,
+        from_flight_id: opt(fd, "from_flight_id"),
+        memo: str(fd, "memo"),
+        type,
+        name: str(fd, "name"),
+        restrictions: str(fd, "restrictions"),
+        trip_id: opt(fd, "trip_id"),
+        expiry_status,
+        card_id: opt(fd, "card_id"),
+      };
+    }),
+  );
+}
+
+export async function deleteTravelCredit(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(
+      await db.from("travel_credits").delete().eq("id", str(fd, "id")).select("id"),
+      "credit",
+    ),
+  );
+}
+
 // Edit only these fields; IDs and linked transactions stay on the original records.
 async function editExisting(
   db: Db,
@@ -267,6 +367,35 @@ async function editExisting(
 ) {
   if (!str(fd, "id")) throw new Error("That record no longer exists");
   return saveEditor(db, table, fd, build);
+}
+
+export async function editCreditUse(fd: FormData) {
+  return run((db) =>
+    editExisting(db, "travel_credit_uses", fd, (data) => {
+      const amount_cents = cents(data, "amount");
+      if (amount_cents <= 0) throw new Error("Amount must be positive");
+      return {
+        expense_category: datedCategory(data),
+        amount_cents,
+        used_on: opt(data, "used_on"),
+        flight_id: opt(data, "flight_id"),
+        trip_id: opt(data, "trip_id"),
+        memo: str(data, "memo"),
+        avoidable_premium_cents: avoidable(data),
+      };
+    }),
+  );
+}
+
+export async function editBenefitUse(fd: FormData) {
+  return run((db) =>
+    editExisting(db, "credit_uses", fd, (data) => {
+      const amount_cents = cents(data, "amount"),
+        date = z.iso.date().parse(str(data, "date"));
+      if (amount_cents <= 0) throw new Error("Amount must be positive");
+      return { amount_cents, date };
+    }),
+  );
 }
 
 export async function editInquiry(fd: FormData) {
@@ -296,6 +425,162 @@ export async function editIou(fd: FormData) {
       if (!amount_cents) throw new Error("Amount must not be zero");
       return { amount_cents, date: z.iso.date().parse(str(data, "date")), memo: str(data, "memo") };
     }),
+  );
+}
+
+// --- card benefits (recurring; kept apart from one-time credits) ---------------
+
+export async function saveBenefit(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "card_credits", fd, (fd) => {
+      const name = str(fd, "name"),
+        amount_cents = Math.abs(cents(fd, "amount")),
+        period = str(fd, "period") || "annual";
+      if (!name || !amount_cents) throw new Error("Name and amount are required");
+      if (!["monthly", "quarterly", "semiannual", "annual"].includes(period))
+        throw new Error("Unknown period");
+      return {
+        card_id: str(fd, "card_id"),
+        name,
+        amount_cents,
+        period,
+        resets: str(fd, "resets") === "anniversary" ? "anniversary" : "calendar",
+        memo: str(fd, "memo"),
+      };
+    }),
+  );
+}
+
+export async function addBenefitUse(fd: FormData) {
+  return run(async (db) => {
+    const amount_cents = Math.abs(cents(fd, "amount")),
+      date = str(fd, "date") || today();
+    if (!amount_cents) throw new Error("Amount is required");
+    const left = await benefitRemaining(db, str(fd, "credit_id"), date);
+    if (amount_cents > left)
+      throw new Error(`Only ${fmt(left)} of this benefit is left in that period`);
+    must(
+      await db.from("credit_uses").insert({ credit_id: str(fd, "credit_id"), date, amount_cents }),
+    );
+  });
+}
+
+// --- trips --------------------------------------------------------------------
+
+export async function saveTrip(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "trips", fd, (fd) => {
+      const name = str(fd, "name");
+      if (!name) throw new Error("Name is required");
+      const starts_on = opt(fd, "starts_on"),
+        ends_on = opt(fd, "ends_on");
+      if (starts_on && ends_on && ends_on < starts_on)
+        throw new Error("The trip ends before it starts");
+      return {
+        name,
+        destination: str(fd, "destination"),
+        starts_on,
+        ends_on,
+        cancelled: fd.get("cancelled") === "on",
+        memo: str(fd, "memo"),
+      };
+    }),
+  );
+}
+
+export async function saveTripItem(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "trip_items", fd, (fd) => {
+      const title = str(fd, "title"),
+        starts_on = str(fd, "starts_on"),
+        ends_on = opt(fd, "ends_on");
+      if (!title || !starts_on) throw new Error("Title and date are required");
+      if (ends_on && ends_on < starts_on) throw new Error("It ends before it starts");
+      const kind = str(fd, "kind");
+      if (!["hotel", "car", "train", "activity", "other"].includes(kind))
+        throw new Error("Unknown kind");
+      const points = str(fd, "points") ? Math.abs(Math.round(num(str(fd, "points")))) : null;
+      return {
+        trip_id: str(fd, "trip_id"),
+        kind,
+        title,
+        starts_on,
+        start_time: opt(fd, "start_time"),
+        ends_on,
+        confirmation: str(fd, "confirmation"),
+        address: str(fd, "address"),
+        memo: str(fd, "memo"),
+        cash_cents: str(fd, "cash") ? Math.abs(cents(fd, "cash")) : null,
+        points,
+        program: str(fd, "program"),
+        transaction_id: opt(fd, "transaction_id"),
+      };
+    }),
+  );
+}
+
+// Attach a flight from the flight log to a trip, or detach it (blank trip). The flight itself is unchanged.
+export async function setFlightTrip(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(
+      await db
+        .from("flights")
+        .update({ trip_id: opt(fd, "trip_id") })
+        .eq("id", str(fd, "flight_id"))
+        .select("id"),
+      "flight",
+    ),
+  );
+}
+
+// Link or unlink one transaction on a trip (from the transaction's page or the trip's).
+export async function setTripTransaction(fd: FormData) {
+  return run(async (db) => {
+    const id = str(fd, "transaction_id"),
+      trip = str(fd, "trip_id");
+    must(
+      await db.rpc("set_trip_transactions", {
+        p_trip: trip,
+        p_add: fd.get("remove") ? [] : [id],
+        p_remove: fd.get("remove") ? [id] : [],
+      }),
+    );
+  });
+}
+
+export async function addCreditUse(fd: FormData) {
+  return run(async (db) => {
+    const amount_cents = Math.abs(cents(fd, "amount"));
+    if (!amount_cents) throw new Error("Amount is required");
+    must(
+      await db.from("travel_credit_uses").insert({
+        expense_category: datedCategory(fd),
+        credit_id: str(fd, "credit_id"),
+        flight_id: opt(fd, "flight_id"),
+        trip_id: opt(fd, "trip_id"),
+        amount_cents,
+        used_on: opt(fd, "used_on"),
+        memo: str(fd, "memo"),
+        avoidable_premium_cents: avoidable(fd),
+      }),
+    );
+  });
+}
+
+export async function deleteCreditUse(fd: FormData) {
+  return run(
+    async (db) =>
+      mustTouch(
+        await db.from("travel_credit_uses").delete().eq("id", str(fd, "id")).select("id"),
+        "credit use",
+      ),
+    ["/points"],
+  );
+}
+
+export async function deleteFlight(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(await db.from("flights").delete().eq("id", str(fd, "id")).select("id"), "flight"),
   );
 }
 
@@ -373,6 +658,19 @@ export async function removeRecord(fd: FormData) {
   // deleting from the item's own page goes back to its list, since the page no longer exists
   if (!result && str(fd, "next")) redirect(safeNext(str(fd, "next")));
   return result;
+}
+
+export async function saveProgram(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "points_programs", fd, (fd) => {
+      const balance = str(fd, "balance") ? num(str(fd, "balance")) : 0;
+      if (!Number.isSafeInteger(balance) || balance < 0)
+        throw new Error("Balance must be a whole, nonnegative number");
+      const name = str(fd, "name");
+      if (!name) throw new Error("Name is required");
+      return { name, balance, expires_on: opt(fd, "expires_on") };
+    }),
+  );
 }
 
 // Payment records track actions taken with the issuer; they never initiate a transfer.
