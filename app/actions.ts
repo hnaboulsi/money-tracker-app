@@ -192,6 +192,39 @@ export async function findPayments(q: string) {
   return searchPayments(await db(), q);
 }
 
+export async function renameAccount(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "accounts", fd, (fd) => {
+      const name = str(fd, "name");
+      if (!name) throw new Error("Name can't be empty");
+      return { name };
+    }),
+  );
+}
+
+// --- investments ------------------------------------------------------------
+
+export async function saveHolding(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "holdings", fd, (fd) => {
+      return {
+        account_id: str(fd, "account_id"),
+        symbol: str(fd, "symbol").toUpperCase(),
+        description: str(fd, "description"),
+        shares: str(fd, "shares") ? num(str(fd, "shares")) : null,
+        cost_basis_cents: str(fd, "cost_basis") ? toCents(str(fd, "cost_basis")) : null,
+        market_value_cents: str(fd, "market_value") ? toCents(str(fd, "market_value")) : null,
+      };
+    }),
+  );
+}
+
+export async function deleteHolding(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(await db.from("holdings").delete().eq("id", str(fd, "id")).select("id"), "holding"),
+  );
+}
+
 // --- cards, credits, inquiries ---------------------------------------------
 
 export async function saveCard(fd: FormData) {
