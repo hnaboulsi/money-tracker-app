@@ -53,6 +53,22 @@ const num = (s: string) => {
 const signed = (fd: FormData, k: string, positiveFlag: string) =>
   Math.abs(cents(fd, k)) * (fd.get(positiveFlag) ? 1 : -1);
 
+export async function resolveSyncMatch(fd: FormData) {
+  return run(async (db) => {
+    const review = z.string().uuid().parse(str(fd, "review"));
+    const candidate = opt(fd, "candidate");
+    if (candidate) z.string().uuid().parse(candidate);
+    must(await db.rpc("resolve_sync_match", { p_review: review, p_candidate: candidate }));
+  });
+}
+
+export async function dismissPendingSyncMatch(fd: FormData) {
+  return run(async (db) => {
+    const review = z.string().uuid().parse(str(fd, "review"));
+    must(await db.rpc("dismiss_pending_sync_match", { p_review: review }));
+  });
+}
+
 // --- auth -------------------------------------------------------------------
 
 export async function signOut() {
@@ -120,6 +136,13 @@ export async function bulkTransactionAction(input: BulkTransactionInput): Promis
   return run(
     (db) => applyBulkTransactions(db, input),
     input.action === "delete" ? undefined : ["/", "/spending", "/t/[id]"],
+  );
+}
+
+// Remove an empty account (no transactions); accounts with history can only be hidden.
+export async function removeAccount(fd: FormData) {
+  return run(async (db) =>
+    must(await db.rpc("remove_tracker_item", { kind: "account", item_name: str(fd, "name") })),
   );
 }
 
@@ -205,6 +228,25 @@ export async function recordPayment(fd: FormData) {
 
 export async function findPayments(q: string) {
   return searchPayments(await db(), q);
+}
+
+// --- accounts and sync ------------------------------------------------------
+
+export async function saveAccount(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "accounts", fd, (fd) => {
+      return {
+        name: str(fd, "name"),
+        kind: str(fd, "kind"),
+        last4: opt(fd, "last4"),
+        sync_start: opt(fd, "sync_start"),
+        include_pending: fd.get("include_pending") === "on",
+        hidden: fd.get("hidden") === "on",
+        externally_paid: fd.get("externally_paid") === "on",
+        simplefin_id: opt(fd, "simplefin_id"),
+      };
+    }),
+  );
 }
 
 export async function renameAccount(fd: FormData) {
