@@ -107,6 +107,43 @@ export async function signInGoogle(fd: FormData): Promise<Result> {
   redirect(data.url);
 }
 
+// --- transactions -----------------------------------------------------------
+
+export type QuickAdd = {
+  memo: string;
+  amount: string;
+  income: boolean;
+  date: string;
+  account_id: string;
+  category?: string;
+  note?: string;
+  person?: string;
+  personAmount?: string;
+};
+
+export async function quickAdd(q: QuickAdd): Promise<Result> {
+  return run(async (db) => {
+    const amount_cents = Math.abs(toCents(q.amount)) * (q.income ? 1 : -1);
+    const ious = q.person?.trim()
+      ? [
+          {
+            person_id: await w.ensureNamed(db, "people", q.person),
+            amount_cents: toCents(q.personAmount || String(Math.abs(amount_cents) / 200)),
+          },
+        ]
+      : [];
+    await w.addTransaction(db, {
+      account_id: q.account_id,
+      amount_cents,
+      memo: q.memo,
+      date: q.date,
+      category: q.category,
+      note: q.note,
+      ious,
+    });
+  });
+}
+
 // Link money that came back (someone paying you back, a refund, a trade-in) to the purchase it pays back.
 export async function linkPurchase(fd: FormData) {
   return run((db) =>
@@ -143,6 +180,22 @@ export async function bulkTransactionAction(input: BulkTransactionInput): Promis
 export async function removeAccount(fd: FormData) {
   return run(async (db) =>
     must(await db.rpc("remove_tracker_item", { kind: "account", item_name: str(fd, "name") })),
+  );
+}
+
+export async function saveSettings(fd: FormData) {
+  return run((db) =>
+    saveEditor(
+      db,
+      "app_settings",
+      fd,
+      (fd) =>
+        fd.get("_setting") === "show_completed_followups"
+          ? { show_completed_followups: fd.has("show_completed_followups") }
+          : { refunds_in_purchase_month: fd.has("refunds_in_purchase_month") },
+      "id",
+      true,
+    ),
   );
 }
 
