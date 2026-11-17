@@ -523,6 +523,20 @@ export async function editIou(fd: FormData) {
   );
 }
 
+export async function editFollowup(fd: FormData) {
+  return run((db) =>
+    editExisting(db, "followups", fd, (data) => {
+      const expected_cents = cents(data, "amount");
+      if (expected_cents <= 0) throw new Error("Expected amount must be positive");
+      return {
+        expected_cents,
+        due_on: z.iso.date().parse(str(data, "due_on")),
+        memo: str(data, "memo"),
+      };
+    }),
+  );
+}
+
 // --- card benefits (recurring; kept apart from one-time credits) ---------------
 
 export async function saveBenefit(fd: FormData) {
@@ -765,6 +779,41 @@ export async function saveProgram(fd: FormData) {
       if (!name) throw new Error("Name is required");
       return { name, balance, expires_on: opt(fd, "expires_on") };
     }),
+  );
+}
+
+export async function reconcileReceipt(fd: FormData) {
+  return run(async (db) =>
+    must(
+      await db.rpc("reconcile_followup", {
+        followup: str(fd, "followup_id"),
+        receipt: str(fd, "transaction_id"),
+      }),
+    ),
+  );
+}
+
+export async function closeFollowup(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(
+      await db
+        .from("followups")
+        .update({ closed: str(fd, "closed") !== "false" })
+        .eq("id", str(fd, "id"))
+        .select("id"),
+      "expected refund",
+    ),
+  );
+}
+
+export async function undoReceipt(fd: FormData) {
+  return run(async (db) =>
+    must(
+      await db.rpc("unlink_followup_receipt", {
+        followup: str(fd, "followup_id"),
+        receipt: str(fd, "transaction_id"),
+      }),
+    ),
   );
 }
 
