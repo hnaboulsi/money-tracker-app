@@ -7,6 +7,8 @@ import type { Result } from "@/components/form";
 import { googleEnabled, safeNext } from "@/lib/auth";
 import { applyBulkTransactions, type BulkTransactionInput } from "@/lib/bulk-transactions";
 import { defaultCardColor, validCardColor } from "@/lib/card-colors";
+import { saveCategorySplits } from "@/lib/category-split-store";
+import { splitError, type CategoryAllocation } from "@/lib/category-splits";
 import { saveEditor } from "@/lib/editor-save";
 import { fmt, toCents, today } from "@/lib/money";
 import { OWNER_NAME } from "@/lib/owner";
@@ -14,6 +16,7 @@ import { paymentSchemas } from "@/lib/payments";
 import { NOT_REPAYMENT } from "@/lib/reimburse";
 import { searchPayments } from "@/lib/repayments";
 import { db, likeEscape, must, mustTouch, type Db } from "@/lib/supabase";
+import { runTrackerTool } from "@/lib/mcp/tools";
 import { benefitRemaining } from "@/lib/wallet";
 import * as w from "@/lib/writes";
 
@@ -32,6 +35,10 @@ async function run(fn: (db: Db) => Promise<unknown>, pages?: string[]): Promise<
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const opt = (fd: FormData, k: string) => str(fd, k) || null;
 const cents = (fd: FormData, k: string) => (str(fd, k) ? toCents(str(fd, k)) : 0);
+const nonZero = (c: number) => {
+  if (!c) throw new Error("Amount must not be zero");
+  return c;
+};
 const datedCategory = (fd: FormData) => {
   const category = opt(fd, "expense_category");
   if (category && !str(fd, "used_on"))
@@ -144,6 +151,38 @@ export async function quickAdd(q: QuickAdd): Promise<Result> {
   });
 }
 
+export async function setTransactionSplits(
+  id: string,
+  allocations: CategoryAllocation[],
+  before: CategoryAllocation[],
+  amount_cents: number,
+): Promise<{ error?: string; allocations?: CategoryAllocation[] }> {
+  try {
+    const saved = await saveCategorySplits(await db(), id, allocations, before, amount_cents);
+    for (const path of ["/", "/spending", "/investments", "/t/[id]"]) revalidatePath(path, "page");
+    return { allocations: saved.allocations };
+  } catch (e) {
+    unstable_rethrow(e);
+    return { error: splitError(e) };
+  }
+}
+
+export async function updateTxn(fd: FormData) {
+  return run((db) =>
+    saveEditor(db, "transactions", fd, (fd) => ({
+      memo: str(fd, "memo"),
+      category: opt(fd, "category"),
+      spending_type: str(fd, "spending_type") || "auto",
+      note: opt(fd, "note"),
+      date: str(fd, "date"),
+      amount_cents: nonZero(toCents(str(fd, "amount"))),
+      account_id: str(fd, "account_id"),
+      // the refund link has its own Link/Unlink buttons; an editor autosave must never clear it
+      refund_of: fd.has("refund_of") ? opt(fd, "refund_of") : undefined,
+    })),
+  );
+}
+
 // Link money that came back (someone paying you back, a refund, a trade-in) to the purchase it pays back.
 export async function linkPurchase(fd: FormData) {
   return run((db) =>
@@ -151,6 +190,12 @@ export async function linkPurchase(fd: FormData) {
       refund_of: z.string().uuid("Pick a purchase").parse(str(fd, "purchase")),
       refund_kind: z.enum(["reimbursement", "refund", "credit"]).parse(str(fd, "kind")),
     }),
+  );
+}
+
+export async function unlinkPurchase(fd: FormData) {
+  return run((db) =>
+    w.updateTransaction(db, str(fd, "id"), { refund_of: null, refund_kind: null }),
   );
 }
 
@@ -199,6 +244,28 @@ export async function saveSettings(fd: FormData) {
   );
 }
 
+export async function deleteTxn(fd: FormData) {
+  return run(async (db) => {
+    const { data, error } = await db
+      .from("transactions")
+      .delete()
+      .eq("id", str(fd, "id"))
+      .select("id");
+    if (error)
+      throw new Error(
+        error.code === "23503" ? "Remove its IOUs, refunds and links first" : error.message,
+      );
+    if (!data?.length) throw new Error("That transaction no longer exists");
+    revalidatePath("/", "layout");
+    redirect("/");
+  });
+}
+
+export async function undoMatch(fd: FormData) {
+  // same single-transaction path as MCP, so a failure never leaves the entry half split
+  return run((db) => runTrackerTool(db, "undo_match", { id: str(fd, "id") }));
+}
+
 // --- people -----------------------------------------------------------------
 
 export async function addIou(fd: FormData) {
@@ -212,6 +279,29 @@ export async function addIou(fd: FormData) {
       pledge: fd.get("pledge") === "on",
     }),
   );
+}
+
+// One incoming payment (or cash) repays part of one purchase or several (fields "pay:<purchase id>" in dollars).
+// "source" picks the payment, or "cash"; without it the payment is the transaction page's own "id".
+export async function recordRepayment(fd: FormData) {
+  return run(async (db) => {
+    const allocations = [...fd.entries()]
+      .filter(([k, v]) => k.startsWith("pay:") && String(v).trim() && toCents(String(v)) > 0)
+      .map(([k, v]) => ({ purchase_id: k.slice(4), amount: toCents(String(v)) / 100 }));
+    if (!allocations.length) throw new Error("Enter an amount for at least one purchase");
+    const source = str(fd, "source") || str(fd, "id");
+    return runTrackerTool(
+      db,
+      "record_repayment",
+      source === "cash"
+        ? { cash: true, person: str(fd, "person"), allocations }
+        : { payment_id: source, person: str(fd, "person"), allocations },
+    );
+  });
+}
+
+export async function restoreArchived(fd: FormData) {
+  return run(async (db) => must(await db.rpc("restore_archived", { archive_id: str(fd, "id") })));
 }
 
 export async function deleteIou(fd: FormData) {
@@ -448,6 +538,20 @@ export async function deleteTravelCredit(fd: FormData) {
   return run(async (db) =>
     mustTouch(
       await db.from("travel_credits").delete().eq("id", str(fd, "id")).select("id"),
+      "credit",
+    ),
+  );
+}
+
+// From a transaction's page: this charge bought that credit (gift card, purchased credit). Blank unlinks.
+export async function linkCreditPurchase(fd: FormData) {
+  return run(async (db) =>
+    mustTouch(
+      await db
+        .from("travel_credits")
+        .update({ transaction_id: opt(fd, "transaction_id") })
+        .eq("id", str(fd, "credit_id"))
+        .select("id"),
       "credit",
     ),
   );
@@ -779,6 +883,22 @@ export async function saveProgram(fd: FormData) {
       if (!name) throw new Error("Name is required");
       return { name, balance, expires_on: opt(fd, "expires_on") };
     }),
+  );
+}
+
+// --- spending review --------------------------------------------------------
+
+export async function trackExpected(fd: FormData) {
+  return run(async (db) =>
+    must(
+      await db.from("followups").insert({
+        refund_kind: z.enum(["refund", "reimbursement"]).parse(str(fd, "refund_kind") || "refund"),
+        purchase_id: str(fd, "purchase_id"),
+        expected_cents: cents(fd, "amount"),
+        due_on: str(fd, "due_on"),
+        memo: str(fd, "memo"),
+      }),
+    ),
   );
 }
 
