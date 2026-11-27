@@ -1,0 +1,77 @@
+# Runs the checks and the browser tests; both use a disposable Postgres 17.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - name: Install Postgres 17 for the database tests
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -so /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-17
+      - run: PG_BIN=/usr/lib/postgresql/17/bin npm run test:db
+
+  browser:
+    name: browser (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [trips-and-sync, ui-desktop, ui-phone]
+    env:
+      PG_BIN: /usr/lib/postgresql/17/bin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Postgres 17, PostgREST and Chromium
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -so /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-17
+          curl -fsSL https://github.com/PostgREST/postgrest/releases/download/v16.5/postgrest-v16.5-linux-static-x86-64.tar.xz -o "$RUNNER_TEMP/postgrest.tar.xz"
+          echo "5099e7ada38f9f6846cd87c14c5f158b7c165f1e9959665ad412e61f4dceba95  $RUNNER_TEMP/postgrest.tar.xz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/postgrest"
+          tar -xJf "$RUNNER_TEMP/postgrest.tar.xz" -C "$RUNNER_TEMP/postgrest"
+          echo "$RUNNER_TEMP/postgrest" >> "$GITHUB_PATH"
+          npx playwright install --with-deps chromium
+      - name: Trips, wallet and contrast
+        if: matrix.suite == 'trips-and-sync'
+        run: npm run test:trips-wallet
+      - name: Navigation and bank sync
+        if: matrix.suite == 'trips-and-sync'
+        run: npm run test:navigation-sync
+      - name: UI (desktop)
+        if: matrix.suite == 'ui-desktop'
+        env:
+          UI_SHARD: desktop
+        run: npm run test:ui
+      - name: UI (phone)
+        if: matrix.suite == 'ui-phone'
+        env:
+          UI_SHARD: phone
+        run: npm run test:ui
