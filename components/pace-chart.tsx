@@ -77,23 +77,26 @@ export function PaceChart({
 
   const table = useMemo(
     () => (
-      <table className="sr-only">
-        <caption>Daily cumulative spending</caption>
-        <thead>
-          <tr>
-            <th>Selected period</th>
-            <th>Previous period</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: span + 1 }, (_, i) => (
-            <tr key={i}>
-              <td>{current[i] && readout(current[i])}</td>
-              <td>{prior[i] && readout(prior[i])}</td>
+      // A table ignores the 1px height, so the box around it is what gets hidden.
+      <div className="sr-only">
+        <table>
+          <caption>Daily cumulative spending</caption>
+          <thead>
+            <tr>
+              <th>Selected period</th>
+              <th>Previous period</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {Array.from({ length: span + 1 }, (_, i) => (
+              <tr key={i}>
+                <td>{current[i] && readout(current[i])}</td>
+                <td>{prior[i] && readout(prior[i])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     ),
     [current, prior, span],
   );

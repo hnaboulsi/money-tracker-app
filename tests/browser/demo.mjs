@@ -10,6 +10,7 @@ const pages = [
   "/?view=uncategorized",
   "/spending",
   "/spending?basis=gross",
+  `/spending?month=${new Date().getFullYear() - 1}`,
   "/points",
   "/cards",
   "/more",
@@ -69,6 +70,12 @@ try {
       );
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       check(extra <= 0, `${where}: scrolls sideways by ${extra}px`);
+      const below = await page.evaluate(
+        () =>
+          document.documentElement.scrollHeight -
+          Math.max(innerHeight, document.querySelector("main").getBoundingClientRect().bottom),
+      );
+      check(below < 200, `${where}: ${below}px of empty space below the page`);
     };
     const linked = new Set();
     for (const path of pages) {
