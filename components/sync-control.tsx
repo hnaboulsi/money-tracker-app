@@ -1,4 +1,5 @@
 import { lastSuccessfulSync } from "@/lib/sync-status";
+import { DEMO } from "@/lib/demo";
 import { SyncButton } from "@/app/(app)/more/sync-button";
 
 // A page can start the lookup itself (startSyncLookup) alongside its own queries, so it isn't left waiting until the page
@@ -30,7 +31,7 @@ export function startSyncLookup(accountId?: string) {
 // While the last sync time loads: the same control with its caption's space held by a typical caption, so the header
 // controls beside it don't slide over when the real one arrives.
 export function SyncControlFallback() {
-  return (
+  return DEMO ? null : (
     <div className="ui-sync">
       <button type="button" className="ui-button" disabled>
         Sync now

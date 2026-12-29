@@ -2,6 +2,8 @@ import { AccentProvider } from "@/components/accent";
 import { accentPreference, ACCENT_COOKIE } from "@/lib/accent";
 import { Suspense } from "react";
 import { BackLink } from "@/components/back-link";
+import { DemoBanner } from "@/components/demo-banner";
+import { DEMO } from "@/lib/demo";
 import { MainNav, TopTabs } from "@/components/main-nav";
 import { NavFeedback } from "@/components/nav-feedback";
 import { ScrollReset } from "@/components/scroll-reset";
@@ -54,13 +56,14 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const collapsed = jar.get(SIDEBAR_PREFERENCE)?.value === "1";
   return (
     <AccentProvider initial={accentPreference(jar.get(ACCENT_COOKIE)?.value)}>
-      <SyncProvider available>
+      <SyncProvider available={!DEMO}>
         {/* One shell for every page, so moving between tabs never swaps the app's base styles. */}
         <div className="app-shell flex min-h-dvh">
           <Suspense fallback={<SidebarPlaceholder collapsed={collapsed} />}>
             <Sidebar collapsed={collapsed} />
           </Suspense>
           <main className="min-w-0 flex-1 px-4 pt-[calc(4.25rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] lg:p-6">
+            {DEMO && <DemoBanner />}
             <Suspense fallback={null}>
               <TopTabs />
             </Suspense>

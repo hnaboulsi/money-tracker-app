@@ -47,3 +47,6 @@ supabase/.local-test-user
 /e2e/.auth/
 /e2e/test-results/
 /e2e/screenshots/
+
+# demo database, written by demo/build.mjs
+/demo/generated/

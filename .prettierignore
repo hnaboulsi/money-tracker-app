@@ -1,3 +1,4 @@
 package-lock.json
 .next
+demo/generated
 next-env.d.ts

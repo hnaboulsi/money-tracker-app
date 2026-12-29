@@ -1,0 +1,7 @@
+{
+  "crons": [{ "path": "/api/rebuild", "schedule": "20 11 * * 1" }],
+  "functions": {
+    "app/api/sync/route.ts": { "maxDuration": 300 },
+    "app/api/mcp/route.ts": { "maxDuration": 300 }
+  }
+}

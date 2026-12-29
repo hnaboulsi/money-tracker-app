@@ -1,9 +1,20 @@
 import type { NextConfig } from "next";
+import { DEMO } from "./lib/demo";
 
 // Every page reads the session, so Cache Components' static shell buys nothing here.
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   agentRules: false, // otherwise `next dev` writes an AGENTS.md into the repo
+  serverExternalPackages: ["@electric-sql/pglite", "@electric-sql/pglite-socket"],
+  // The bundler cannot see files the demo database reads at run time.
+  outputFileTracingIncludes: DEMO
+    ? {
+        "/*": [
+          "./demo/generated/*",
+          "./node_modules/@electric-sql/pglite/dist/{pglite.wasm,pglite.data,initdb.wasm,pg_trgm.tar.gz}",
+        ],
+      }
+    : {},
   async headers() {
     return [
       {

@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { signOut, saveSettings } from "@/app/actions";
 import { AutoForm } from "@/components/auto-form";
 import { Categories } from "@/components/categories";
+import { DEMO } from "@/lib/demo";
 import { db, maybe, must } from "@/lib/supabase";
 import { fmt, today } from "@/lib/money";
 import { tripStatus } from "@/lib/trips";
@@ -147,7 +148,7 @@ export default async function More() {
             subtitle="ZIP of CSV files"
           />
         </a>
-        {process.env.CALENDAR_TOKEN && (
+        {!DEMO && process.env.CALENDAR_TOKEN && (
           <div className="ui-row">
             <span className="ui-row-copy">
               <span className="ui-row-title">Calendar feed</span>
@@ -157,9 +158,11 @@ export default async function More() {
           </div>
         )}
       </GroupedList>
-      <form action={signOut}>
-        <button className="ui-button ui-destructive">Sign out</button>
-      </form>
+      {!DEMO && (
+        <form action={signOut}>
+          <button className="ui-button ui-destructive">Sign out</button>
+        </form>
+      )}
     </div>
   );
 }

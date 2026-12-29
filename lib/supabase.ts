@@ -3,15 +3,26 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
+import { DEMO } from "./demo";
 
 // lib/database.types.ts is edited by hand: add new columns and views there (regenerating it breaks the build).
 export type Db = SupabaseClient<Database>;
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 
+// Demo mode: every client below reads the bundled database instead (see demo/README.md).
+const demoDb = (): Db =>
+  createClient<Database>("http://127.0.0.1", "demo", {
+    global: {
+      fetch: async (input, init) => (await import("@/demo/server")).demoFetch(input, init),
+    },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
 // The signed-in owner's client; RLS (is_me) applies.
 export async function db(): Promise<Db> {
   const store = await cookies();
+  if (DEMO) return demoDb();
   return createServerClient<Database>(URL, KEY, {
     cookies: {
       getAll: () => store.getAll(),
@@ -26,27 +37,31 @@ export async function db(): Promise<Db> {
 
 // Bypasses RLS. Only for cron sync and the calendar feed, which have no user session.
 export const serviceDb = (): Db =>
-  createClient<Database>(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
-    auth: { persistSession: false },
-  });
+  DEMO
+    ? demoDb()
+    : createClient<Database>(URL, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+        auth: { persistSession: false },
+      });
 
 // A client acting as the holder of an OAuth access token (MCP); RLS applies.
 export const tokenDb = (token: string, requestSignal?: AbortSignal): Db =>
-  createClient<Database>(URL, KEY, {
-    global: {
-      headers: { Authorization: `Bearer ${token}` },
-      fetch: (input, init) =>
-        fetch(input, {
-          ...init,
-          signal: AbortSignal.any([
-            AbortSignal.timeout(15000),
-            ...(requestSignal ? [requestSignal] : []),
-            ...(init?.signal ? [init.signal] : []),
-          ]),
-        }),
-    },
-    auth: { persistSession: false },
-  });
+  DEMO
+    ? demoDb()
+    : createClient<Database>(URL, KEY, {
+        global: {
+          headers: { Authorization: `Bearer ${token}` },
+          fetch: (input, init) =>
+            fetch(input, {
+              ...init,
+              signal: AbortSignal.any([
+                AbortSignal.timeout(15000),
+                ...(requestSignal ? [requestSignal] : []),
+                ...(init?.signal ? [init.signal] : []),
+              ]),
+            }),
+        },
+        auth: { persistSession: false },
+      });
 
 // Supabase only returns null data on error, except .maybeSingle() (use maybe() there).
 type Res = { data: unknown; error: { message: string } | null };
